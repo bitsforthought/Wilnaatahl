@@ -30,10 +30,10 @@ npm run init
 npm run validate
 ```
 
-`npm run validate` formats files in place and raises the coverage baseline in
-`coverage-baseline.json` when coverage improves; commit those changes with your
-work. In CI the same gate only checks: it fails on unformatted files or on any
-coverage regression, and never writes either. See
+`npm run validate` applies enabled F# refactorings, formats files in place, and
+raises the coverage baseline in `coverage-baseline.json` when coverage improves;
+commit those changes with your work. In CI the same gate only checks: it fails
+on unformatted files or on any coverage regression, and never writes either. See
 [`docs/build.md`](docs/build.md) for focused targets and CI mode.
 
 Coverage may not decrease. Add tests for new behaviour rather than lowering the
@@ -52,18 +52,12 @@ are merged by squash or rebase; `main` keeps a linear history.
 
 ## Conventions
 
-- Source files use LF line endings and spaces for indentation. Fantomas formats
-  F# and Prettier formats everything else; `npm run format` applies both without
-  rewriting source, while `npm run refactor` applies enabled F# refactorings and
-  then formats.
-- Write documentation and comments in Canadian English (for example,
-  "behaviour" and "colour").
-- Use the correct Gitxsan terms in code and prose. See the terminology section
-  in [`AGENTS.md`](AGENTS.md#gitxsan-terminology); for example, the plural of
-  _Wilp_ is _Huwilp_.
-- Domain logic belongs in F#, under `src/Wilnaatahl.Core/`. TypeScript and React
-  stay a thin presentation layer. [`AGENTS.md`](AGENTS.md) describes the
-  architecture in detail.
+Follow [CODING_STANDARDS.md](CODING_STANDARDS.md), the shared contributor entry
+point for terminology, source hygiene, code quality, language conventions,
+testing, and documentation ownership. It links general language guidance for
+both production and tests, with separate production and testing references.
+Read [current architecture](docs/architecture.md) before changing language or
+state boundaries; ADRs retain the rationale.
 
 ## Licence
 

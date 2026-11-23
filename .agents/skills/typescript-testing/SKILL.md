@@ -1,56 +1,24 @@
 ---
 name: typescript-testing
 description: >-
-  Testing conventions for Wilnaatahl TypeScript and React code — Vitest
-  matcher semantics, independent assertions, canonical defaults,
-  reactive subscription boundaries, and geometry invariants. Use when writing,
-  changing, or reviewing tests under tests/typescript/.
+  Author or review Vitest tests under tests/typescript/ using project testing
+  standards.
 ---
 
-# TypeScript testing
+# Author or review TypeScript tests
 
-Read [shared testing standards](../../../docs/testing.md) when authoring or
-reviewing tests; they own behavioural RED, logical coverage, independent
-expectations, and enduring contracts.
+Read [CODING_STANDARDS.md](../../../CODING_STANDARDS.md),
+[general TypeScript standards](../../../docs/standards/typescript.md),
+[shared testing standards](../../../docs/standards/testing.md), and
+[TypeScript testing standards](../../../docs/standards/typescript-testing.md).
 
-TypeScript tests live under `tests/typescript/` and use Vitest. Mirror the source
-layout, keep the default Node environment for pure logic, and opt into jsdom with
-`// @vitest-environment jsdom` only for tests that require browser or React DOM
-behaviour.
+When authoring tests, follow `tdd` in vertical red/green slices at the approved
+test seam (return any new seam decisions to the coordinator first). When
+reviewing tests, check that assertions use the right Vitest matcher for what is
+being proved, rely on independent expected values, and cover the full add,
+update, and remove lifecycle for reactive Koota subscriptions.
 
-## Assertions
-
-- **Choose matchers by contract.** `toBe` uses `Object.is`, so use it for primitive
-  values and required reference identity. `toEqual` recursively compares values;
-  `toStrictEqual` also pins strict shape and prototype semantics. Prefer one
-  whole-value assertion when the complete value is the contract, but do not use
-  `toStrictEqual` on library objects whose private runtime fields differ despite
-  equivalent public state. For example, compare a Three.js quaternion's documented
-  `[x, y, z, w]` array.
-- **Every assertion must add an independent guarantee.** Remove comparisons that
-  follow logically from stronger exact assertions, repeated assertions with no
-  intervening state change, and checks that merely restate an input assigned by the
-  test. Keep both value equality and `not.toBe` when the contract requires
-  equal-but-independently-allocated defaults.
-- **Assert canonical defaults, not only agreement between instances.** Two fresh
-  values can be equally wrong. Compare a factory result with its named canonical
-  constructor or explicit expected value, then separately assert reference
-  independence when mutability makes that significant.
-- **Assert mathematical invariants directly.** For vector, colour, or geometry
-  assertions, test the invariant itself—for example, vector distance near zero for
-  alignment—rather than relying on an unstated mathematical premise.
-
-## Reactive code
-
-Exercise subscription boundaries: test the first add-after-mount transition,
-updates while the trait is present, and removal. Mounting only before or only after
-the trait exists can miss a broken subscription path.
-
-## Commands
-
-- `npm run fake "--" --target TestTypeScript` runs the full TypeScript suite,
-  including Koota conformance.
-- `npm run fake "--" --target TestKoota` runs only the portable Koota conformance
-  subset.
-- `npm run fake "--" --target TestTypeScriptWithCoverage` generates TypeScript
-  coverage data.
+Run the focused test targets documented in
+[Build and Validation](../../../docs/build.md#commands) (`TestTypeScript`,
+`TestKoota`, or `TestTypeScriptWithCoverage`) and report contract coverage,
+evidence paths, and unresolved concerns to the coordinator.

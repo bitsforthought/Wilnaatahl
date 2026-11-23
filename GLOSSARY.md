@@ -161,6 +161,8 @@ An upstream-managed skill explicitly excluded from that source and skill-metadat
 policy so it can be retained as supplied.
 The policy calls this category vendor; upstream identifies the supplying project
 rather than a separate ownership category.
+Refer to a uniquely named skill (such as `code-review`) by name alone; use
+"vendored" only when contrasting it with owned skills.
 
 **Source rewriting**:
 Automatic refactoring and formatting of maintained repository source, distinct
@@ -194,3 +196,9 @@ third-party runtime and the separately generated runtime bridge.
 **Fable runtime bridge**:
 The stable import surface for handwritten TypeScript to consume the Fable runtime
 without depending on its versioned output-directory name.
+
+**ECS mock**:
+The .NET test implementation of the ECS interfaces (`TestECS.fs`) used by
+`Wilnaatahl.Core.Tests` and checked for equivalence against real Koota in
+`Wilnaatahl.ECS.Tests`.
+_Avoid_: fake, ECS fake (to avoid confusion with FAKE, the F# build tool)

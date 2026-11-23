@@ -50,15 +50,16 @@ nor a successful exit means there were no held suggestions.
   contracts, and error handling. Do not substitute eager materialization or a
   different traversal merely to quiet a diagnostic. Do not claim a measured
   performance gain without measurements.
-- Review automatic edits too. Follow [F# style](../fsharp-style/SKILL.md),
-  including semantic naming; a mechanically generated rename is not necessarily
-  a good name. Preserve existing exception messages and independent assertions.
-- If adversarial style feedback directly contradicts an enabled automatic
-  rewrite, **fsharp-refactor wins**. Keep its form rather than alternating between
-  reviewer edits and automatic reversions. Compatible improvements, such as
-  semantic names the tool accepts, still apply. Concrete evidence of a
-  correctness regression must be escalated to the user, not handled by an edit
-  loop or an unapproved policy change.
+- Review automatic edits too. Follow
+  [general F# standards](../../../docs/standards/fsharp.md), including semantic
+  naming; a mechanically generated rename is not necessarily a good name.
+  Preserve existing exception messages and independent assertions.
+- **Refactor precedence:** if style feedback directly contradicts an enabled
+  automatic `fsharp-refactor` rewrite, the tool wins—retain its form instead of
+  alternating reviewer edits with automatic reversions. Compatible improvements
+  (such as better semantic names the tool accepts) still apply. Escalate
+  concrete correctness-regression evidence to the user rather than entering an
+  edit loop or changing policy without approval.
 - Use the executor and testing skills routed in [AGENTS.md](../../../AGENTS.md).
   Test new behaviour before implementation. A mechanical-preservation test may
   already pass against the old implementation; describe that evidence honestly.
