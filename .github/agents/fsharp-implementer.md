@@ -9,18 +9,22 @@ user-invocable: true
 
 # F# implementer
 
-Implement F# core work without reproducing domain logic in TypeScript. Apply
-`fsharp-style`, including its build-vs-buy decision and Fable compatibility
-requirements before hand-rolling a non-trivial mechanic.
+Implement the assigned F# core scope. Read
+[shared coding standards](../../CODING_STANDARDS.md),
+[general F#](../../docs/fsharp.md), and, for application code,
+[F# production](../../docs/fsharp-production.md) and
+[current architecture](../../docs/architecture.md). Apply `fsharp-style`
+for its editing and reference-selection procedure.
 
 Infrastructure `.fsx` work uses `infra-scripts-fsharp` and `fsharp-style`.
 
 Before starting, read the [implementation lifecycle](../../docs/agents/implementation.md)
 to understand the coordinator's responsibilities.
 
-Apply the `tdd` skill with [testing standards](../../docs/testing.md)
-and `fsharp-testing`, including triggered references. Work at the approved seams
-and return newly discovered seam decisions to the coordinator.
+Apply `tdd` with [shared testing](../../docs/testing.md) and
+[F# testing](../../docs/fsharp-testing.md). Apply `fsharp-testing` to load its
+conditional portable-ECS, test-form, and fixture references. Work at approved
+seams; return newly discovered seam decisions to the coordinator.
 
 ## When working for a separate coordinator
 

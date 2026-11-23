@@ -30,10 +30,10 @@ npm run init
 npm run validate
 ```
 
-`npm run validate` formats files in place and raises the coverage baseline in
-`coverage-baseline.json` when coverage improves; commit those changes with your
-work. In CI the same gate only checks: it fails on unformatted files or on any
-coverage regression, and never writes either. See
+`npm run validate` applies enabled F# refactorings, formats files in place, and
+raises the coverage baseline in `coverage-baseline.json` when coverage improves;
+commit those changes with your work. In CI the same gate only checks: it fails
+on unformatted files or on any coverage regression, and never writes either. See
 [`docs/build.md`](docs/build.md) for focused targets and CI mode.
 
 Coverage may not decrease. Add tests for new behaviour rather than lowering the
@@ -52,18 +52,66 @@ are merged by squash or rebase; `main` keeps a linear history.
 
 ## Conventions
 
-- Source files use LF line endings and spaces for indentation. Fantomas formats
-  F# and Prettier formats everything else; `npm run format` applies both without
-  rewriting source, while `npm run refactor` applies enabled F# refactorings and
-  then formats.
-- Write documentation and comments in Canadian English (for example,
-  "behaviour" and "colour").
-- Use the correct Gitxsan terms in code and prose. See the terminology section
-  in [`AGENTS.md`](AGENTS.md#gitxsan-terminology); for example, the plural of
-  _Wilp_ is _Huwilp_.
-- Domain logic belongs in F#, under `src/Wilnaatahl.Core/`. TypeScript and React
-  stay a thin presentation layer. [`AGENTS.md`](AGENTS.md) describes the
-  architecture in detail.
+Follow [CODING_STANDARDS.md](CODING_STANDARDS.md), the shared contributor entry
+point for terminology, source hygiene, code quality, language conventions,
+testing, and documentation ownership. It links general language guidance for
+both production and tests, with separate production and testing references.
+Read [current architecture](docs/architecture.md) before changing language or
+state boundaries; ADRs retain the rationale.
+
+## Commit messages
+
+Every commit message has a concise subject followed by at least one descriptive
+body paragraph. Brevity means omitting noise, not the context a reviewer needs
+to understand the change.
+
+- Write an imperative subject summarizing the commit's purpose, without a final
+  period.
+- After a blank line, explain both **what changed** and **why** in at least one
+  paragraph. Name the motivating behaviour, constraint, defect, or design decision.
+- Include non-obvious compatibility concerns, preserved behaviour, and deliberate
+  trade-offs when they matter. Leave routine implementation details to the diff.
+- Avoid lists of changed files, repeated identifiers visible in the diff, and
+  exhaustive change logs.
+- Keep each commit focused enough for one subject and a short body to describe it.
+- Wrap every line at a maximum of 80 columns.
+- Describe only what the commit actually contains, not planned follow-up work or
+  unstaged changes.
+
+For example:
+
+```text
+Improve import error messages
+
+Normalize arbitrary rejected values without allowing hostile string conversion
+to hide the original read failure. Preserve useful Error-like messages and JSON
+diagnostics while retaining a safe fallback for unprintable values.
+```
+
+`Add tests` is too vague; a bullet-by-bullet narration of every assertion is too
+detailed. Explain the behavioural guarantee the tests add and why it matters.
+
+## Published history
+
+Do not amend a commit after its branch has been pushed by default. Add a
+follow-up commit so collaborators who fetched the published tip can fast-forward
+normally. This also applies to the owning layer of a stacked PR: descendants may
+need rebasing, but one commit per PR does not justify unnecessarily invalidating
+the owning branch's published history.
+
+Rewrite a pushed commit only with explicit approval or when the branch is known
+to be unshared. `force-with-lease` protects remote updates, not collaborators'
+existing local references.
+
+## Repository administration and security
+
+Repository settings and rulesets require explicit human approval before changes:
+branch rulesets and bypass lists, branch protection, default branch, merge
+options, Actions/workflow permissions, collaborators and teams, webhooks,
+secrets, and other repository configuration, regardless of the tool used.
+Reading settings is fine. Rulesets protect `main` and published history; do not
+disable, edit, or work around them to make a push or merge succeed. Stop and ask
+instead.
 
 ## Licence
 

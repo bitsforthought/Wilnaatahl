@@ -81,9 +81,10 @@ Apply these steps to the complete task, layer, or integration branch named above
    Reuse an already-committed tip instead of creating an empty commit.
    All in-scope changes must be committed before review. Preserve unrelated
    user changes without adding or discarding them.
-3. Record the base and commit SHAs. Run the mandatory multi-model
-   `adversarial-reviewer` panel using the
-   [review process](../../.agents/skills/adversarial-code-review/process.md).
+3. Record the base and commit SHAs. Run
+   [`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md) on the complete
+   change. It assigns three independent model-family sessions to each applicable
+   axis and owns inspection evidence, findings and fix rounds.
 4. Assign accepted fixes and required refactoring to the responsible implementer.
    Refactoring takes place during review fixes, outside the TDD red/green loop.
    Remove dead code and its unused supporting types, keep comments accurate,
@@ -96,8 +97,8 @@ Apply these steps to the complete task, layer, or integration branch named above
    A local commit alone does not authorize publication.
 
 The review is required even for small or instruction-only changes.
-The [review process](../../.agents/skills/adversarial-code-review/process.md)
-defines model selection, rounds, and how to record findings.
+The [review skill](../../.agents/skills/gauntlet-review/SKILL.md)
+defines applicability, model selection, rounds and how to record findings.
 Stop and report **blocked** if a required check or review remains unresolved.
 
 ## Squash before pushing
@@ -115,10 +116,10 @@ remain unchanged.
 ### Adapting Matt Pocock's implementation skills
 
 Replace the automatic `code-review` step in `implement` and `implement-spec`
-with this repository's multi-model review. Do not run a second automatic
-Standards/Spec review. An explicit user request for the
+with `gauntlet-review`. Do not run a second automatic Standards/Spec review.
+An explicit user request for the
 [`code-review` skill](../../.agents/skills/code-review/SKILL.md) still runs that
-skill; it does not replace the required review of newly implemented work.
+skill; its narrower result does not replace project completion review.
 
 For `implement`, commit **before** review. Its final commit instruction is
 already satisfied by the verified publication commit if no changes remain;

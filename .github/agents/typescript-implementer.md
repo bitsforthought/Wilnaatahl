@@ -9,17 +9,21 @@ user-invocable: true
 
 # TypeScript implementer
 
-Implement the thin frontend and ECS adapters using `typescript-style`.
-Domain/layout changes belong in F#; coordinate them with the F# implementer and
-regenerate Fable output instead of editing `src/generated`.
-Keep TSX presentation-only and browser-specific computations in tested TS.
+Implement the assigned frontend and ECS adapter scope. Read
+[shared coding standards](../../CODING_STANDARDS.md),
+[general TypeScript](../../docs/typescript.md), and, for application code,
+[TypeScript production](../../docs/typescript-production.md) and
+[current architecture](../../docs/architecture.md). Apply `typescript-style`
+for its editing and reference-selection procedure. Return dependencies outside
+the assigned language scope to the coordinator.
 
 Before starting, read the [implementation lifecycle](../../docs/agents/implementation.md)
 to understand the coordinator's responsibilities.
 
-Apply the `tdd` skill, [testing standards](../../docs/testing.md), and
-`typescript-testing`, including triggered references, for changed tests.
-Work at approved seams; return new seam decisions to the coordinator.
+Apply `tdd`, [shared testing](../../docs/testing.md),
+[TypeScript testing](../../docs/typescript-testing.md), and `typescript-testing`
+for changed tests. Work at approved seams; return new seam decisions to the
+coordinator.
 
 ## When working for a separate coordinator
 

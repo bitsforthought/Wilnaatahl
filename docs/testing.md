@@ -1,9 +1,14 @@
 # Testing standards
 
-Authors and reviewers use these standards together with the relevant
-`fsharp-testing` or `typescript-testing` skill. Use the `tdd` skill for behavioural
-test design and vertical red/green slices. The local contracts below take
-precedence over its public-only seam and blanket owned-double restrictions.
+Authors and reviewers follow [shared coding standards](../CODING_STANDARDS.md)
+and the general [F#](fsharp.md) or [TypeScript](typescript.md) guide, **as well as**
+the additional [F# testing](fsharp-testing.md) or
+[TypeScript testing](typescript-testing.md) guide. General language conventions
+apply to tests; production-only references are not prerequisites.
+
+Automated contributors use the `tdd` skill for behavioural test design and
+vertical red/green slices. The local contracts below take precedence over its
+public-only seam and blanket owned-double restrictions.
 
 ## Test-first evidence
 
@@ -26,8 +31,10 @@ counts or copies of implementation formulas. Expected values come from an
 independent oracle: a worked example, specification, or known-good literal.
 When testing that an API passes a value through unchanged, compare the received
 value directly with the supplied fixture input.
-Every assertion must detect a plausible broken implementation, not merely
-restate an assigned input or an unchanged value nothing could have changed.
+Every assertion must add an independent guarantee and detect a plausible broken
+implementation, not merely restate an assigned input or an unchanged value
+nothing could have changed. Remove comparisons implied by stronger exact
+assertions and repeated assertions with no intervening state change.
 
 For each changed contract enumerate equivalence classes, boundaries
 (empty/single/many, min/max, first/last), and relevant error paths. A passing line
@@ -54,8 +61,8 @@ The .NET ECS fake is a deliberate exception to a prohibition on test doubles
 for owned code: its contract is checked against real Koota. See
 [ADR 0004](adr/0004-portable-ecs-equivalence-tests.md) for the architecture.
 This does not justify tests that merely assert interactions with internal
-collaborators. The F# testing skill selects the app versus conformance suite
-and its runtime restrictions.
+collaborators. [F# runtime selection](fsharp-testing.md#select-the-runtime)
+identifies the app versus conformance suite and its runtime restrictions.
 
 ## Shared test helpers
 
@@ -75,7 +82,9 @@ is itself the subject of a parser test is not filler.
 
 Review the same contracts used during authoring. Check that the RED evidence
 demonstrates the intended failure, generators reach the interesting cases, and
-assertions could disagree with an incorrect result. Consult the language skill
-for assertion, fixture, and runtime rules rather than duplicating them in the
-review rubric. Acceptance tests and direct inspection establish requested
-behaviour; `validate-change` establishes the repository-wide validation evidence.
+assertions could disagree with an incorrect result. Consult the language testing
+guide and its conditional references for assertion, fixture, and runtime rules
+rather than duplicating them in reviewer guidance. Acceptance tests and direct
+inspection establish requested behaviour; [build and validation](build.md)
+describes the repository gate, and automated contributors use `validate-change`
+to establish its evidence.
