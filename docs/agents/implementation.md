@@ -30,22 +30,30 @@ a new branch. For a tool-managed stack repair, use the
 to identify its rebased equivalent.
 Stop if that range would include unrelated local commits.
 
-Use the spec or plan's Testing Decisions and [testing standards](../testing.md).
+Use the spec or plan's Testing Decisions and [testing standards](../standards/testing.md).
 Obtain any missing approval for test seams before test authoring. Reuse approval
 for an existing seam; an implementer returns a proposed new or changed seam to you for
 confirmation. `to-spec` already provides this agreement. `grill-with-docs` can
 help prepare it; no separate approval document is required.
 
+For behavioural changes, apply `tdd` with vertical red/green slices: plan tests
+before implementation, and verify that RED compiles, runs, and fails for the
+intended behavioural reason (adding the smallest type-correct returning stub if
+needed—a missing symbol or compiler error is not RED). Wilnaatahl's rules for
+testing foundational internal F# primitives and the checked .NET ECS mock
+([testing standards](../standards/testing.md#which-interfaces-to-test-directly))
+take precedence over `tdd`'s blanket public-only and no-owned-doubles guidance.
+
 Read these references for work you do yourself; pass them to assigned implementers:
 
-| Work                                                      | Required guidance                                                                                    |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Behavioural changes                                       | [`tdd`](../../.agents/skills/tdd/SKILL.md) and [testing standards](../testing.md)                    |
-| F# source or scripts                                      | [`fsharp-style`](../../.agents/skills/fsharp-style/SKILL.md)                                         |
-| F# tests                                                  | [`fsharp-testing`](../../.agents/skills/fsharp-testing/SKILL.md), including its triggered references |
-| TypeScript or React source                                | [`typescript-style`](../../.agents/skills/typescript-style/SKILL.md)                                 |
-| TypeScript tests                                          | [`typescript-testing`](../../.agents/skills/typescript-testing/SKILL.md)                             |
-| Build, CI, coverage, code generation, or package commands | [`infra-scripts-fsharp`](../../.agents/skills/infra-scripts-fsharp/SKILL.md)                         |
+| Work                                                      | Required guidance                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Behavioural changes                                       | [`tdd`](../../.agents/skills/tdd/SKILL.md) and [testing standards](../standards/testing.md) |
+| F# source or scripts                                      | [`fsharp-style`](../../.agents/skills/fsharp-style/SKILL.md)                                |
+| F# tests                                                  | [`fsharp-testing`](../../.agents/skills/fsharp-testing/SKILL.md)                            |
+| TypeScript or React source                                | [`typescript-style`](../../.agents/skills/typescript-style/SKILL.md)                        |
+| TypeScript tests                                          | [`typescript-testing`](../../.agents/skills/typescript-testing/SKILL.md)                    |
+| Build, CI, coverage, code generation, or package commands | [`infra-scripts-fsharp`](../../.agents/skills/infra-scripts-fsharp/SKILL.md)                |
 
 Require focused tests and type checks during implementation. For changes without
 executable behaviour, require the applicable instruction or document checks,
@@ -81,9 +89,9 @@ Apply these steps to the complete task, layer, or integration branch named above
    Reuse an already-committed tip instead of creating an empty commit.
    All in-scope changes must be committed before review. Preserve unrelated
    user changes without adding or discarding them.
-3. Record the base and commit SHAs. Run the mandatory multi-model
-   `adversarial-reviewer` panel using the
-   [review process](../../.agents/skills/adversarial-code-review/process.md).
+3. Record the base and commit SHAs, then run
+   [`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md) on the
+   complete change.
 4. Assign accepted fixes and required refactoring to the responsible implementer.
    Refactoring takes place during review fixes, outside the TDD red/green loop.
    Remove dead code and its unused supporting types, keep comments accurate,
@@ -96,9 +104,16 @@ Apply these steps to the complete task, layer, or integration branch named above
    A local commit alone does not authorize publication.
 
 The review is required even for small or instruction-only changes.
-The [review process](../../.agents/skills/adversarial-code-review/process.md)
-defines model selection, rounds, and how to record findings.
 Stop and report **blocked** if a required check or review remains unresolved.
+
+## Handling review feedback
+
+Separate the requested outcome from its stated rationale. If experimental
+evidence contradicts a premise affecting correctness or safety, explain it and
+resolve the decision with the requester before making that consequential change.
+Once the trade-off is understood and explicitly decided, follow the decision.
+Apply underlying feedback to equivalent in-scope code without expanding
+unrelated scope; a local correction is not a blanket rule.
 
 ## Squash before pushing
 
@@ -112,13 +127,21 @@ recorded tip to preserve. Record reviewed and publication SHAs with completion
 evidence; reuse it only while content, review base, and acceptance criteria
 remain unchanged.
 
+### Delivering an approved plan
+
+After plan approval, use `implement-plan`: one reviewed, committed `gh stack`
+layer and PR per step. The primary session owns state-changing Git operations
+and publishes each accepted layer before starting the next. Write plans
+bottom-up so every step stands alone, leaves the repository green, and names its
+branch, acceptance criteria, and executor (`fsharp-implementer`,
+`typescript-implementer`, or `primary`).
+
 ### Adapting Matt Pocock's implementation skills
 
 Replace the automatic `code-review` step in `implement` and `implement-spec`
-with this repository's multi-model review. Do not run a second automatic
-Standards/Spec review. An explicit user request for the
-[`code-review` skill](../../.agents/skills/code-review/SKILL.md) still runs that
-skill; it does not replace the required review of newly implemented work.
+with `gauntlet-review`. Do not run a second automatic Standards/Spec review.
+An explicit user request for [`code-review`](../../.agents/skills/code-review/SKILL.md)
+still runs that skill; its narrower output does not replace `gauntlet-review`.
 
 For `implement`, commit **before** review. Its final commit instruction is
 already satisfied by the verified publication commit if no changes remain;

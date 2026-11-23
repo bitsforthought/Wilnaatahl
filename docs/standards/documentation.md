@@ -1,0 +1,70 @@
+# Documentation standards
+
+This guide defines how Markdown documentation in Wilnaatahl is written and
+reviewed. It applies to `.md` files—human guides, architecture documents,
+standards, specifications, and agent instructions—and is intended for both
+contributors and reviewers. (Code comments follow separate rules; see
+[coding standards](../../CODING_STANDARDS.md).)
+
+## Write for your audience
+
+Good technical writing starts with a clear outline, not a list of reminders.
+Before drafting, identify who will read the document and what they are trying to
+accomplish, outline the narrative flow and key ideas, draft from that outline,
+and then edit while reading as if you were that reader.
+
+Tailor tone, structure, and detail to the audience:
+
+- **Human and dual-audience documents** (`README.md`, `CONTRIBUTING.md`,
+  `CODING_STANDARDS.md`, `docs/*.md`, `docs/standards/*.md`): explain the _why_
+  and use polite, declarative prose. Introduce each document's purpose and
+  intended audience in its opening section. Ground abstract rules in concrete
+  examples rather than assuming readers already know the codebase.
+- **Agent-only documents** (`AGENTS.md`, skills, custom agents, path-scoped
+  instructions, `docs/agents/*.md`): keep instructions direct, procedural, and
+  lean. Do not mix agent-only workflow rules (such as commit trailers, review
+  loops, or context-window management) into human-facing guides.
+
+## Test every claim, gap, and term
+
+When writing or reviewing any Markdown file, apply three checks:
+
+1. **Relevance as well as accuracy:** For every statement, ask both _"is this
+   correct?"_ and _"does the intended reader need this information here?"_
+   Drop accurate trivia, implementation checklists, and summaries of material
+   that already lives behind a link.
+2. **Assumed background context:** Look for leaps between ideas or unexplained
+   references to files, tools, or patterns. Ask _"is it reasonable to expect the
+   reader to already know this before reading this document?"_ If not, explain
+   the concept briefly or link directly to the guide that does.
+3. **Terminology:** For any non-standard term, ask _"has this document
+   introduced this term, or is it already standard in the reader's domain?"_
+   Use plain language and project glossary terms from
+   [GLOSSARY.md](../../GLOSSARY.md); avoid coining internal jargon or reusing
+   overloaded words.
+
+## Structure, links, and examples
+
+- **Point directly instead of summarizing or hinting.** When another document
+  explains a topic, link to it with a clear label rather than paraphrasing its
+  rules or hinting at where to look.
+- **Keep each explanation in one home.** Avoid duplicating rules across files or
+  contradicting an authoritative guide. Architectural rationale belongs in ADRs
+  under `docs/adr/`; current-state design belongs in `docs/architecture.md`.
+- **Use accessible, consistent do/don't examples.** Pair `✅` and `❌` markers
+  with explicit text labels (such as `✅ Prefer:` and `❌ Avoid:`) and list
+  preferred examples before examples to avoid, so the distinction holds without
+  emoji rendering or full screen-reader symbol verbosity.
+- **Keep prose coherent.** Use paragraphs for narrative explanation and bullet
+  lists for genuine parallel items—not as a grab bag of disconnected reminders.
+
+## Preserve safeguards when editing
+
+When shortening or reorganizing existing documentation, compare against the
+previous version to verify that necessary safety conditions, exception contracts,
+constraints, and explanations survive. Concision improves a document only when
+essential meaning stays intact.
+
+A nonexistent command, omitted safety precondition, ambiguous required action,
+or broken link is a blocking documentation defect. An equally clear alternative
+heading or phrasing preference is an optional improvement.
