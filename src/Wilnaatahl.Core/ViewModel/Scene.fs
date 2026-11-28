@@ -131,6 +131,8 @@ module Scene =
                         TopLeftWidth = 0.0<l>
                         TopRightWidth = 0.0<l>
                         Followers = []
+                        LeftFrontier = []
+                        RightFrontier = []
                     }
                 else
                     childBoxArray |> attachHorizontally |> reframe Reframe.w2l
