@@ -108,6 +108,14 @@ and CompositeLayoutBox<[<Measure>] 'u> = {
     /// Collection of LayoutBoxes that are logically "contained" within this box and follow its origin at
     /// a given offset.
     Followers: (LayoutBox<'u> * LayoutVector<'u>) list
+
+    /// List of horizontal non-negative distances from the left edge of the box to the left edges of its nested boxes,
+    /// used for layout calculations. The list is ordered from the topmost nested box to the bottommost nested box.
+    LeftFrontier: float<'u> list
+
+    /// List of horizontal non-negative distances from the right edge of the box to the right edges of its nested boxes,
+    /// used for layout calculations. The list is ordered from the topmost nested box to the bottommost nested box.
+    RightFrontier: float<'u> list
 }
 
 /// Options that control how two boxes are vertically attached.
@@ -146,7 +154,9 @@ module LayoutBox =
     let w2u = 1.0<u / w>
 
     /// Small threshold to avoid numerical instability when normalizing vectors.
-    let nearZero = 1e-9<w>
+    let nearZero = 1e-9
+
+    let nearZeroW = nearZero * 1.0<w>
 
     /// Creates a leaf LayoutBox with the given property values.
     let createLeaf size connectX nodeKey offset = {
@@ -182,8 +192,18 @@ module LayoutBox =
 
         recurse (rootBox, initialPosition)
 
+    /// Gets the left and right frontiers of a box. For leaf boxes, these are just singleton lists with zero offsets on the x-axis.
+    /// Zero-height boxes have empty frontiers since they don't contribute to the combined frontiers when attached vertically.
+    let private getFrontiers<[<Measure>] 'u> box =
+        let nearZeroLocal = nearZero * LanguagePrimitives.FloatWithMeasure<'u> 1.0
+
+        match box.Payload with
+        | LeafBox _ when box.Size.Y > nearZeroLocal -> [ 0.0<_> ], [ 0.0<_> ]
+        | CompositeBox composite when box.Size.Y > nearZeroLocal -> composite.LeftFrontier, composite.RightFrontier
+        | _ -> [], []
+
     /// Creates a new box followed by all the given boxes that lays them out horizontally,
-    /// in the order given from left to right (lower to highers X co-ordinate), aligned to
+    /// in the order given from left to right (lower to higher X co-ordinates), aligned to
     /// the highest Y co-ordinate of the tallest box and sized to the deepest Z size.
     let attachHorizontally (boxes: LayoutBox<w>[]) : LayoutBox<w> =
         // Base case is that there is just one box, in which case we return it.
@@ -196,8 +216,8 @@ module LayoutBox =
                     match lhs.Payload, rhs.Payload with
                     | LeafBox _, LeafBox _ -> lhs.Size.X
                     | CompositeBox _, CompositeBox _ -> lhs.Size.X
-                    | LeafBox _, CompositeBox composite when composite.TopLeftWidth <= nearZero -> lhs.Size.X
-                    | CompositeBox composite, LeafBox _ when composite.TopRightWidth <= nearZero -> lhs.Size.X
+                    | LeafBox _, CompositeBox composite when composite.TopLeftWidth <= nearZeroW -> lhs.Size.X
+                    | CompositeBox composite, LeafBox _ when composite.TopRightWidth <= nearZeroW -> lhs.Size.X
                     | LeafBox _, CompositeBox composite -> lhs.Size.X - composite.TopLeftWidth
                     | CompositeBox composite, LeafBox _ -> lhs.Size.X - composite.TopRightWidth
 
@@ -246,10 +266,15 @@ module LayoutBox =
 
                 boxes[0] |> getCornerWidths, boxes[boxes.Length - 1] |> getCornerWidths
 
+            let (leftmostFrontier, _), (_, rightmostFrontier) =
+                getFrontiers boxes[0], getFrontiers boxes[boxes.Length - 1]
+
             createComposite size connectX {
                 TopLeftWidth = leftmostCornerWidth
                 TopRightWidth = rightmostCornerWidth
                 Followers = followers
+                LeftFrontier = leftmostFrontier
+                RightFrontier = rightmostFrontier
             }
 
     /// Attaches two boxes vertically, taking into account possible skew on the X axis.
@@ -271,7 +296,7 @@ module LayoutBox =
         let adjustedHigherBoxWidth = upperOffsetX + upperBox.Size.X * u2w
 
         let effectiveUpperHeight =
-            if upperBox.Size.Y > nearZero * w2u then
+            if upperBox.Size.Y > nearZeroW * w2u then
                 upperBox.Size.Y * u2w
             else
                 0.0<w>
@@ -300,8 +325,9 @@ module LayoutBox =
             upperBox |> reframe Reframe.u2w, upperFollowerOffset
         ]
 
-        // Distance to the right edge of the upper box relative to the combined box.
+        // Distance to the right edges of the upper and lower boxes relative to the combined box.
         let upperRightOffset = size.X - upperFollowerOffset.X - upperBox.Size.X * u2w
+        let lowerRightOffset = size.X - lowerFollowerOffset.X - lowerBox.Size.X * l2w
 
         // How we set the corners has to take into account what the corners of the lower box
         // were prior to combination, since the upper box may be zero height and actually
@@ -309,13 +335,24 @@ module LayoutBox =
         let topLeftWidth, topRightWidth =
             match lowerBox.Payload with
             | LeafBox _ -> upperFollowerOffset.X, upperRightOffset
-            | CompositeBox _ when upperBox.Size.Y > nearZero * w2u -> upperFollowerOffset.X, upperRightOffset
+            | CompositeBox _ when upperBox.Size.Y > nearZeroW * w2u -> upperFollowerOffset.X, upperRightOffset
             | CompositeBox composite ->
                 min upperFollowerOffset.X (composite.TopLeftWidth * l2w),
                 min upperRightOffset (composite.TopRightWidth * l2w)
+
+        let leftFrontier, rightFrontier =
+            let lowerLeftFrontier, lowerRightFrontier = getFrontiers lowerBox
+            let upperLeftFrontier, upperRightFrontier = getFrontiers upperBox
+
+            (upperLeftFrontier |> List.map (fun left -> left * u2w + upperFollowerOffset.X))
+            @ (lowerLeftFrontier |> List.map (fun left -> left * l2w + lowerFollowerOffset.X)),
+            (upperRightFrontier |> List.map (fun right -> right * u2w + upperRightOffset))
+            @ (lowerRightFrontier |> List.map (fun right -> right * l2w + lowerRightOffset))
 
         createComposite size connectX {
             TopLeftWidth = topLeftWidth
             TopRightWidth = topRightWidth
             Followers = followers
+            LeftFrontier = leftFrontier
+            RightFrontier = rightFrontier
         }
