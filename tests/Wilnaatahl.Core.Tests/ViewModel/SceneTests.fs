@@ -117,7 +117,7 @@ let ``layoutGraph assigns correct positions`` () =
         PersonId 10, { X = 5.85<w>; Y = -4.0<w>; Z = 0.0<w> }
     ]
 
-    let areCoordinatesNearEqual a e = abs (a - e) <= LayoutBox.nearZero
+    let areCoordinatesNearEqual a e = abs (a - e) <= LayoutBox.nearZeroW
 
     let areVectorsNearEqual a e =
         areCoordinatesNearEqual a.X e.X
@@ -157,7 +157,7 @@ let ``layoutGraph positions partner of a childless Couple adjacent to the Wilp p
     // Adjacency: partner is exactly one default horizontal spacing away on the X
     // axis, at the same Y as the Wilp parent (since there are no descendants to
     // push the partner row downward).
-    let coordsNearEqual a e = abs (a - e) <= LayoutBox.nearZero
+    let coordsNearEqual a e = abs (a - e) <= LayoutBox.nearZeroW
     let xGap = abs (partnerPos.X - headPos.X)
     test <@ coordsNearEqual xGap SceneConstants.defaultXSpacing @>
     test <@ coordsNearEqual partnerPos.Y headPos.Y @>

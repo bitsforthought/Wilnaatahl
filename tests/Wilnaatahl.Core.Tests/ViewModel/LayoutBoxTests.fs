@@ -50,7 +50,14 @@ let ``createComposite creates correct LayoutBox`` () =
     let size = { X = 1.0<w>; Y = 2.0<w>; Z = 3.0<w> }
     let connectX = 0.5<w>
 
-    let composite = { TopLeftWidth = 0.1<w>; TopRightWidth = 0.2<w>; Followers = [] }
+    let composite = {
+        TopLeftWidth = 0.1<w>
+        TopRightWidth = 0.2<w>
+        Followers = []
+        LeftFrontier = []
+        RightFrontier = []
+    }
+
     let expected = { Size = size; ConnectX = connectX; Payload = CompositeBox composite }
 
     let actual = createComposite size connectX composite
@@ -68,6 +75,8 @@ let ``reframe changes LayoutBox units correctly`` () =
             TopLeftWidth = 0.1<w>
             TopRightWidth = 0.2<w>
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ 0.1<w> ]
+            RightFrontier = [ 0.2<w> ]
         }
 
     let expected =
@@ -83,6 +92,8 @@ let ``reframe changes LayoutBox units correctly`` () =
             TopLeftWidth = 0.1<u>
             TopRightWidth = 0.2<u>
             Followers = followers
+            LeftFrontier = [ 0.1<u> ]
+            RightFrontier = [ 0.2<u> ]
         }
 
         { Size = size; ConnectX = 0.5<u>; Payload = CompositeBox composite }
@@ -111,6 +122,8 @@ let ``reframe round-trip relabel returns the same LayoutBox`` () =
             TopLeftWidth = 0.1<w>
             TopRightWidth = 0.2<w>
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ 0.1<w> ]
+            RightFrontier = [ 0.2<w> ]
         }
 
     let roundTripped = box |> reframe Reframe.w2u |> reframe Reframe.u2w
@@ -132,6 +145,8 @@ let ``visit visits all boxes and passes correct positions`` () =
                 leaf1, { X = 1.0<w>; Y = 2.0<w>; Z = 3.0<w> }
                 leaf2, { X = 4.0<w>; Y = 5.0<w>; Z = 6.0<w> }
             ]
+            LeftFrontier = [ 4.0<w>; 1.0<w> ]
+            RightFrontier = [ 0.0<w>; 3.0<w> ]
         }
 
     let expected = [
@@ -159,6 +174,8 @@ let ``attachHorizontally combines leaf boxes correctly`` () =
             TopLeftWidth = 0.0<w>
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [ 0.0<w> ]
+            RightFrontier = [ 0.0<w> ]
         }
 
         createComposite { X = 4.0<w>; Y = 1.0<w>; Z = 1.0<w> } 2.0<w> composite
@@ -176,6 +193,8 @@ let ``attachHorizontally combines two composite boxes correctly`` () =
             TopLeftWidth = 0.5<w>
             TopRightWidth = 0.25<w>
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ 0.5<w> ]
+            RightFrontier = [ 0.25<w> ]
         }
 
     let composite2 =
@@ -186,6 +205,8 @@ let ``attachHorizontally combines two composite boxes correctly`` () =
             TopLeftWidth = 0.25<w>
             TopRightWidth = 0.5<w>
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ 0.25<w> ]
+            RightFrontier = [ 0.5<w> ]
         }
 
     let expected =
@@ -198,6 +219,8 @@ let ``attachHorizontally combines two composite boxes correctly`` () =
             TopLeftWidth = 0.5<w>
             TopRightWidth = 0.5<w>
             Followers = followers
+            LeftFrontier = [ 0.5<w> ]
+            RightFrontier = [ 0.5<w> ]
         }
 
         createComposite { X = 3.0<w>; Y = 3.0<w>; Z = 2.0<w> } 1.25<w> composite
@@ -209,8 +232,8 @@ let ``attachHorizontally combines two composite boxes correctly`` () =
 [<InlineData(0.0<w>, 3.0<w>, 1.25<w>, 1.0<w>)>]
 [<InlineData(1e-9<w>, 3.0<w>, 1.25<w>, 1.0<w>)>]
 [<InlineData(0.5<w>, 2.5<w>, 1.0<w>, 0.5<w>)>]
-let ``attachHorizontally: Composite on left, Leaf on right, TopRightWidth zero or nonzero``
-    (topRightWidth: float<w>)
+let ``attachHorizontally: Composite on left, Leaf on right, right frontier zero or nonzero``
+    (topRightFrontier: float<w>)
     (expectedSizeX: float<w>)
     (expectedConnectX: float<w>)
     (leafOffsetX: float<w>)
@@ -221,8 +244,10 @@ let ``attachHorizontally: Composite on left, Leaf on right, TopRightWidth zero o
 
         createComposite size 0.5<w> {
             TopLeftWidth = 0.0<w>
-            TopRightWidth = topRightWidth
+            TopRightWidth = topRightFrontier
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ 0.0<w> ]
+            RightFrontier = [ topRightFrontier ]
         }
 
     let leaf =
@@ -235,6 +260,8 @@ let ``attachHorizontally: Composite on left, Leaf on right, TopRightWidth zero o
             TopLeftWidth = 0.0<w>
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [ 0.0<w> ]
+            RightFrontier = [ 0.0<w> ]
         }
 
         createComposite { X = expectedSizeX; Y = 1.0<w>; Z = 1.0<w> } expectedConnectX composite
@@ -246,8 +273,8 @@ let ``attachHorizontally: Composite on left, Leaf on right, TopRightWidth zero o
 [<InlineData(0.0<w>, 3.0<w>, 1.25<w>, 1.0<w>)>]
 [<InlineData(1e-9<w>, 3.0<w>, 1.25<w>, 1.0<w>)>]
 [<InlineData(0.5<w>, 2.5<w>, 1.0<w>, 0.5<w>)>]
-let ``attachHorizontally: Leaf on left, Composite on right, TopLeftWidth zero or nonzero``
-    (topLeftWidth: float<w>)
+let ``attachHorizontally: Leaf on left, Composite on right, left frontier zero or nonzero``
+    (leftFrontier: float<w>)
     (expectedSizeX: float<w>)
     (expectedConnectX: float<w>)
     (compositeOffsetX: float<w>)
@@ -260,9 +287,11 @@ let ``attachHorizontally: Leaf on left, Composite on right, TopLeftWidth zero or
         let leaf = createLeaf size 1.0<w> (MemberNode(PersonId 2)) vecZeroW
 
         createComposite size 1.0<w> {
-            TopLeftWidth = topLeftWidth
+            TopLeftWidth = leftFrontier
             TopRightWidth = 0.0<w>
             Followers = [ (leaf, vecZeroW) ]
+            LeftFrontier = [ leftFrontier ]
+            RightFrontier = [ 0.0<w> ]
         }
 
     let expected =
@@ -272,6 +301,8 @@ let ``attachHorizontally: Leaf on left, Composite on right, TopLeftWidth zero or
             TopLeftWidth = 0.0<w>
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [ 0.0<w> ]
+            RightFrontier = [ 0.0<w> ]
         }
 
         createComposite { X = expectedSizeX; Y = 1.0<w>; Z = 1.0<w> } expectedConnectX composite
@@ -301,6 +332,8 @@ let ``attachHorizontally with odd number of boxes uses correct ConnectX calculat
             TopLeftWidth = 0.0<w>
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [ 0.0<w> ]
+            RightFrontier = [ 0.0<w> ]
         }
 
         createComposite { X = 6.0<w>; Y = 1.0<w>; Z = 1.0<w> } 2.0<w> composite
@@ -338,6 +371,8 @@ let ``attachAbove attaches boxes vertically and produces expected box`` useUpper
             TopLeftWidth = 1.0<w>
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [ 1.0<w>; 0.0<w> ]
+            RightFrontier = [ 0.0<w>; 2.0<w> ]
         }
 
         createComposite { X = 4.0<w>; Y = 3.0<w>; Z = 1.0<w> } expectedConnectX composite
@@ -346,12 +381,13 @@ let ``attachAbove attaches boxes vertically and produces expected box`` useUpper
     actual =! expected
 
 [<Theory>]
-[<InlineData(0.0<u>, 0.0<w>)>]
-[<InlineData(1e-9<u>, 0.0<w>)>]
-[<InlineData(1.0<u>, 1.0<w>)>]
-let ``attachAbove with lower Composite and upper height zero or non-zero affects corners``
+[<InlineData(0.0<u>, 0.0<w>, true)>]
+[<InlineData(1e-9<u>, 0.0<w>, true)>]
+[<InlineData(1.0<u>, 1.0<w>, false)>]
+let ``attachAbove with lower Composite and upper height zero or non-zero affects frontiers``
     (upperHeight: float<u>)
-    (expectedTopLeftWidth: float<w>)
+    (expectedTopLeftFrontier: float<w>)
+    (expectOnlyOneFrontierLevel: bool)
     =
     let lower =
         let size = { X = 2.0<l>; Y = 1.0<l>; Z = 1.0<l> }
@@ -361,14 +397,12 @@ let ``attachAbove with lower Composite and upper height zero or non-zero affects
             TopLeftWidth = 0.0<l>
             TopRightWidth = 0.0<l>
             Followers = [ (lowerLeaf, vecZeroL) ]
+            LeftFrontier = [ 0.0<l> ]
+            RightFrontier = [ 0.0<l> ]
         }
 
     let upper =
-        createLeaf { X = 3.0<u>; Y = upperHeight; Z = 1.0<u> } 1.5<u> (MemberNode(PersonId 2)) {
-            X = 0.0<u>
-            Y = 0.0<u>
-            Z = 0.0<u>
-        }
+        createLeaf { X = 3.0<u>; Y = upperHeight; Z = 1.0<u> } 1.5<u> (MemberNode(PersonId 2)) vecZeroU
 
     let options = { UseUpperConnectX = true; UpperOffset = 1.0<l> }
     let lower' = reframe Reframe.l2w lower
@@ -376,14 +410,26 @@ let ``attachAbove with lower Composite and upper height zero or non-zero affects
 
     let expected =
         let expectedSizeY =
-            lower'.Size.Y + if upper'.Size.Y > nearZero then upper'.Size.Y else 0.0<w>
+            lower'.Size.Y + if upper'.Size.Y > nearZeroW then upper'.Size.Y else 0.0<w>
 
         let followers = [ lower', vecZeroW; upper', { X = 1.0<w>; Y = 1.0<w>; Z = 0.0<w> } ]
 
         let composite = {
-            TopLeftWidth = expectedTopLeftWidth
+            TopLeftWidth = expectedTopLeftFrontier
             TopRightWidth = 0.0<w>
             Followers = followers
+            LeftFrontier = [
+                yield expectedTopLeftFrontier
+
+                if not expectOnlyOneFrontierLevel then
+                    yield 0.0<w>
+            ]
+            RightFrontier = [
+                if not expectOnlyOneFrontierLevel then
+                    yield 0.0<w>
+
+                yield 2.0<w>
+            ]
         }
 
         createComposite { X = 4.0<w>; Y = expectedSizeY; Z = 1.0<w> } 2.5<w> composite
