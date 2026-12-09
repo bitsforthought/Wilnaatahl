@@ -13,13 +13,13 @@
     <PackageVersion Include="Fable.Core" Version="5.6.1" />
     <!-- The extracted ECS project needs an explicit current FSharp.Core reference because
          Fable.Core's transitive 4.7.2 dependency otherwise wins resolution. -->
-    <PackageVersion Include="FSharp.Core" Version="11.0.101" />
+    <PackageVersion Include="FSharp.Core" Version="11.0.102" />
     <PackageVersion Include="Thoth.Json.Core" Version="0.10.1" />
     <PackageVersion Include="Thoth.Json.Newtonsoft" Version="0.5.0" />
     <PackageVersion Include="Thoth.Json.JavaScript" Version="0.6.0" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Unquote" Version="7.0.1" />
   </ItemGroup>
 
