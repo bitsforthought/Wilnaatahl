@@ -13,9 +13,9 @@ Implement the assigned F# core scope. Before starting, read the
 [implementation lifecycle](../../docs/agents/implementation.md) to understand
 coordinator and implementer responsibilities.
 
-Apply `fsharp-style` for code changes, `tdd` and `fsharp-testing` for tests, and
-`infra-scripts-fsharp` for `.fsx` scripts under `scripts/`. Work at approved
-seams; return newly discovered seam decisions to the coordinator.
+Apply `fsharp-code` for F# source, tests, and `scripts/*.fsx` changes, and `tdd`
+for behavioural tests. Work at approved seams; return newly discovered seam
+decisions to the coordinator.
 
 ## When working for a separate coordinator
 

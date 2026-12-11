@@ -10,7 +10,8 @@
 //             tools, model, disable-model-invocation, user-invocable, github,
 //             handoffs, hooks, agents, argument-hint, mcp-servers, metadata).
 //   - Skills: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
-//             SKILL.md frontmatter is name, description, license, allowed-tools.
+//             SKILL.md frontmatter is name, description, license, allowed-tools,
+//             disable-model-invocation.
 //   - Path-specific instructions:
 //             https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions
 //             frontmatter requires applyTo and optionally accepts excludeAgent.
@@ -343,7 +344,14 @@ module Validation =
             @ validateNestedMappings fields
 
     module Skill =
-        let private knownKeys = set [ "name"; "description"; "license"; "allowed-tools" ]
+        let private knownKeys =
+            set [
+                "name"
+                "description"
+                "license"
+                "allowed-tools"
+                "disable-model-invocation"
+            ]
 
         let validateName (directory: string) fields =
             match findField "name" fields with
@@ -673,6 +681,38 @@ description: A skill.
 ---
 """
 
+    let disableModelInvocationTrueSkill =
+        """---
+name: demo-skill
+description: A skill.
+disable-model-invocation: true
+---
+"""
+
+    let disableModelInvocationFalseSkill =
+        """---
+name: demo-skill
+description: A skill.
+disable-model-invocation: false
+---
+"""
+
+    let quotedDisableModelInvocationSkill =
+        """---
+name: demo-skill
+description: A skill.
+disable-model-invocation: "true"
+---
+"""
+
+    let badBoolDisableModelInvocationSkill =
+        """---
+name: demo-skill
+description: A skill.
+disable-model-invocation: maybe
+---
+"""
+
     let validInstruction =
         """---
 applyTo: "**/*.fs,**/*.ts"
@@ -923,6 +963,30 @@ tools: [0_x2a]
         check "skill missing description is an error" (skill "demo-skill" noDescSkill) 1 0 [ "description" ]
         check "skill user-invocable is a warning" (skill "demo-skill" userInvocableSkill) 0 1 [ "user-invocable" ]
         check "skill name != directory is a warning" (skill "demo-skill" mismatchSkill) 0 1 [ "does not match" ]
+        check
+            "skill disable-model-invocation true has no findings"
+            (skill "demo-skill" disableModelInvocationTrueSkill)
+            0
+            0
+            []
+        check
+            "skill disable-model-invocation false has no findings"
+            (skill "demo-skill" disableModelInvocationFalseSkill)
+            0
+            0
+            []
+        check
+            "skill quoted disable-model-invocation is a boolean error"
+            (skill "demo-skill" quotedDisableModelInvocationSkill)
+            1
+            0
+            [ "must be a boolean" ]
+        check
+            "skill non-boolean disable-model-invocation is an error"
+            (skill "demo-skill" badBoolDisableModelInvocationSkill)
+            1
+            0
+            [ "must be a boolean" ]
         check "valid instruction has no findings" (instruction validInstruction) 0 0 []
         check "valid instruction exclusion is accepted" (instruction validExcludedInstruction) 0 0 []
         check "instruction missing applyTo is an error" (instruction missingApplyToInstruction) 1 0 [ "applyTo" ]

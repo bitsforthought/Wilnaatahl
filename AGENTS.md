@@ -144,28 +144,15 @@ Reading settings is fine. Rulesets protect `main` and published history; do not
 disable, edit, or work around them to make a push or merge succeed. Stop and ask
 instead.
 
-## When to use which skill or agent
+## Custom agents
 
-| Work                                      | Use                            |
-| ----------------------------------------- | ------------------------------ |
-| F# core implementation                    | `fsharp-implementer` agent     |
-| Any `.fs`/`.fsx` edits or F# review       | `fsharp-style`                 |
-| F# test authoring or review               | `fsharp-testing`               |
-| TypeScript/React/Three.js implementation  | `typescript-implementer` agent |
-| Any `.ts`/`.tsx` edits or TS review       | `typescript-style`             |
-| TypeScript test authoring or review       | `typescript-testing`           |
-| Build, test, and coverage validation      | `validate-change`              |
-| Refactor findings or strict-gate failures | `fsharp-refactor-findings`     |
-| Completion review                         | `gauntlet-review`              |
-| Explicit `code-review` request            | `code-review`                  |
-| Build, CI, or code-generation scripts     | `infra-scripts-fsharp`         |
-| Commit messages                           | `commit-messages`              |
-| Approved-plan implementation              | `implement-plan`               |
-| Standalone merged-PR cleanup              | `pr-cleanup`                   |
-| Partially merged-stack synchronization    | `stack-sync`                   |
-| Fully merged-stack cleanup                | `stack-cleanup`                |
-| Agent-facing documentation                | `writing-for-agents`           |
+Delegate scoped implementation work to the repository's custom agents when
+separating implementation context from coordination:
 
-Path-scoped instructions (such as `.github/instructions/code-quality.instructions.md`)
-apply automatically when their `applyTo` patterns match changed files. If a
-relevant skill does not auto-load, load it explicitly from the table above.
+- **`fsharp-implementer`**: F# core, ECS, and `scripts/*.fsx` implementation
+  requiring TDD and functional-first F#.
+- **`typescript-implementer`**: React, Three.js, and ECS wrapper implementation
+  that preserves F# ownership of domain and layout logic.
+
+See the [implementation lifecycle](docs/agents/implementation.md) for
+coordinator, implementer, and Git ownership boundaries.

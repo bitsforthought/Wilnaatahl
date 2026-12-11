@@ -13,9 +13,9 @@ Implement the assigned frontend and ECS wrapper scope. Before starting, read the
 [implementation lifecycle](../../docs/agents/implementation.md) to understand
 coordinator and implementer responsibilities.
 
-Apply `typescript-style` for code changes and `tdd` with `typescript-testing`
-for tests. Work at approved seams; return newly discovered seam decisions or F#
-changes outside your scope to the coordinator.
+Apply `typescript-code` for TypeScript source and test changes, and `tdd` for
+behavioural tests. Work at approved seams; return newly discovered seam
+decisions or F# changes outside your scope to the coordinator.
 
 ## When working for a separate coordinator
 

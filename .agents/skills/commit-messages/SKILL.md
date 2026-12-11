@@ -46,8 +46,8 @@ diagnostics while retaining a safe fallback for unprintable values.
      [Published history](../../../AGENTS.md#published-history).
 2. When committing is authorized, use `git commit -F <file>` to preserve the
    subject, paragraphs, wrapping, and trailers exactly.
-3. End with the required agent trailers, separated from the body by a blank
-   line:
+3. End with whatever agent trailers the active harness requires, separated from
+   the body by a blank line. For example, Copilot CLI requires:
 
 ```text
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>

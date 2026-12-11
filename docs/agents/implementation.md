@@ -46,14 +46,11 @@ take precedence over `tdd`'s blanket public-only and no-owned-doubles guidance.
 
 Read these references for work you do yourself; pass them to assigned implementers:
 
-| Work                                                      | Required guidance                                                                           |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Behavioural changes                                       | [`tdd`](../../.agents/skills/tdd/SKILL.md) and [testing standards](../standards/testing.md) |
-| F# source or scripts                                      | [`fsharp-style`](../../.agents/skills/fsharp-style/SKILL.md)                                |
-| F# tests                                                  | [`fsharp-testing`](../../.agents/skills/fsharp-testing/SKILL.md)                            |
-| TypeScript or React source                                | [`typescript-style`](../../.agents/skills/typescript-style/SKILL.md)                        |
-| TypeScript tests                                          | [`typescript-testing`](../../.agents/skills/typescript-testing/SKILL.md)                    |
-| Build, CI, coverage, code generation, or package commands | [`infra-scripts-fsharp`](../../.agents/skills/infra-scripts-fsharp/SKILL.md)                |
+| Work                                                             | Required guidance                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Behavioural changes                                              | [`tdd`](../../.agents/skills/tdd/SKILL.md) and [testing standards](../standards/testing.md) |
+| F# source, tests, or `scripts/*.fsx` and `package.json` commands | [`fsharp-code`](../../.agents/skills/fsharp-code/SKILL.md)                                  |
+| TypeScript, React, or Three.js source and Vitest tests           | [`typescript-code`](../../.agents/skills/typescript-code/SKILL.md)                          |
 
 Require focused tests and type checks during implementation. For changes without
 executable behaviour, require the applicable instruction or document checks,

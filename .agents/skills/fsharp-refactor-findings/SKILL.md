@@ -8,86 +8,48 @@ description: >-
 
 # Address refactoring findings
 
-## Establish the finding's scope
+## Scope and finding classes
 
-Use the existing command facade described in [Build and Validation](../../../docs/build.md).
-Identify the rule code, affected source, and whether the output is an automatic
-fix, a blocking advisory without a fix, or a suggestion held outside scope.
-The effective rules come from `fsharprefactor.json`, its per-rule options,
-analysis categories, and the production performance allowlist in
-`.config/fsharp-refactor-performance.json`. A rule disabled in the main file
-can still run when selected by the performance pass's `--codes`.
-Widening these controls or forcing disabled rules requires explicit approval of
-that policy change, not merely permission to address a finding.
+Use [Build and Validation](../../../docs/build.md). Effective rules come from `fsharprefactor.json`
+(per-rule options and analysis categories) and `.config/fsharp-refactor-performance.json`; a rule
+disabled in the main file still runs when selected by the performance pass's `--codes`.
 
-Local analysis applies automatic fixes but still fails for findings encountered;
-inspect the edits and rerun until clean. CI analysis is report-only. A strict
-failure can stop analysis before later inputs, so fixing the first reported
-finding does not establish that the remaining inputs are clean.
+- **Automatic fix:** local runs apply edits and still fail on findings; inspect edits and rerun
+  until clean. CI runs are report-only.
+- **Blocking in-scope `note:` advisory:** has no automatic fix and fails the strict gate.
+- **Non-blocking `held back by scope` summary:** outside configured scope; neither zero edits nor
+  a clean exit guarantees zero held suggestions.
 
-These shortened console excerpts illustrate the distinction:
+## Evaluate before changing code
 
-```text
-FR0138 [idiom] Build.fsx(104,73) note: trimming a copy just to test it: ...
-```
+- Inspect producer, consumers, actual collection types, and runtime. For production code, reason
+  about Fable-generated browser code rather than CLR assumptions.
+- Preserve evaluation order, laziness, allocation, public contracts, exception messages, and
+  independent assertions. Keep existing traversal semantics instead of eager materialization, and
+  cite measurements for any performance claim.
+- Review automatic rewrites against [general F# standards](../../../docs/standards/fsharp.md),
+  including semantic naming.
+- **Refactor precedence:** when style feedback contradicts an enabled automatic `fsharp-refactor`
+  rewrite, retain the tool's form while applying compatible improvements (such as better semantic
+  names). Escalate concrete correctness-regression evidence to the user.
 
-An in-scope `note:` has no automatic fix but still blocks the strict gate.
+## Approval gates
 
-```text
-1 finding(s) held back by scope: 1 FR0022 - public declarations this run may not reshape. ...
-```
+Obtain explicit user approval before crossing any of these four boundaries:
 
-A `held back by scope` summary is non-blocking under the current policy and
-requires permission to address. Locations and counts vary; neither zero edits
-nor a successful exit means there were no held suggestions.
+1. **Held-back findings:** report non-blocking output and leave code unchanged until the user
+   approves a specific suggestion after seeing its public/API implications; apply approved fixes
+   manually under existing policy (repeated console output is not authorization).
+2. **Scope widening or rule disables:** obtain explicit policy approval before changing `publicApi`,
+   `apiChanges`, `--api-changes`, or forcing/disabling rules. Apply approved decisions across every
+   owning configuration (including `.config/fsharp-refactor-performance.json`), reverse associated
+   edits while keeping edits the user explicitly retained, and record the rationale in the PR.
+3. **Unsafe or disputed in-scope advisories:** present concrete evidence for a user decision rather
+   than suppressing findings, adding a findings baseline, or weakening tests.
+4. **Coverage baseline reductions:** explain any coverage shift after a refactoring or reversion
+   and obtain approval before lowering a ratchet.
 
-## Evaluate the proposed change
+## Verify completely
 
-- A finding is not proof of a defect or an improvement. Inspect the producer,
-  consumers, actual collection types, and relevant runtime before changing code.
-  For production, reason about Fable-generated browser code, not CLR assumptions.
-- Consider evaluation order, laziness, repeated computation, allocation, public
-  contracts, and error handling. Do not substitute eager materialization or a
-  different traversal merely to quiet a diagnostic. Do not claim a measured
-  performance gain without measurements.
-- Review automatic edits too. Follow
-  [general F# standards](../../../docs/standards/fsharp.md), including semantic
-  naming; a mechanically generated rename is not necessarily a good name.
-  Preserve existing exception messages and independent assertions.
-- **Refactor precedence:** if style feedback directly contradicts an enabled
-  automatic `fsharp-refactor` rewrite, the tool wins—retain its form instead of
-  alternating reviewer edits with automatic reversions. Compatible improvements
-  (such as better semantic names the tool accepts) still apply. Escalate
-  concrete correctness-regression evidence to the user rather than entering an
-  edit loop or changing policy without approval.
-- Use the executor and testing skills routed in [AGENTS.md](../../../AGENTS.md).
-  Test new behaviour before implementation. A mechanical-preservation test may
-  already pass against the old implementation; describe that evidence honestly.
-
-## Require permission for policy and out-of-scope changes
-
-**Address advisory-only findings held outside configured scope only with explicit
-user permission.** Explain the specific suggestion and any public/API implications
-before asking. Without permission, leave it unchanged and report the non-blocking
-output; repeated console output is not authorization to change it.
-
-Permission to fix a particular held finding does not authorize changing
-`publicApi`, `apiChanges`, passing `--api-changes`, or otherwise widening scope.
-Make the specifically approved change manually under the existing policy.
-
-For an unsafe, disputed, or unsuitable in-scope advisory, explain the evidence
-and ask the user rather than disabling the gate, suppressing the finding,
-introducing a findings baseline, or weakening tests. Rule disables also require
-explicit approval. Apply an approved decision in every owning configuration,
-including the performance allowlist when applicable, and reverse its associated
-changes while preserving any changes the user explicitly chose to keep. Record
-the concrete rationale and trade-offs in the PR.
-
-## Validate the result
-
-Run focused checks and return evidence through the
-[implementation lifecycle](../../../docs/agents/implementation.md); the coordinator
-owns completion validation and review. Confirm the intended
-finding disappears without changing unrelated policy or behaviour. A changed
-coverage percentage after a refactoring or reversion is not permission to lower
-a ratchet; explain the measurement and obtain approval for a baseline reduction.
+A strict failure can stop analysis before later inputs, so fixing the first finding does not prove
+later inputs are clean. Rerun until all remaining inputs pass and unrelated policy is unchanged.
