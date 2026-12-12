@@ -34,19 +34,21 @@ coordinator, implementer, and Git ownership boundaries across these steps.
      Wilnaatahl's testing standards for foundational F# primitives and the
      checked .NET ECS mock), and relies on **`fsharp-code`** and
      **`typescript-code`** for language and testing rules.
-3. **Validation and commits:**
+3. **Validation:**
    - **`validate-change`** checks acceptance criteria and runs the build, test,
      coverage, and lint gate (`npm run validate` locally;
      `npm run validate "--" --ci` for non-writing CI policy) with
      candidate-identity tracking and evidence reuse.
    - **`fsharp-refactor-findings`** resolves `fsharp-refactor` automatic
      rewrites, blocking in-scope `note:` advisories, and held-back suggestions
-     while preserving browser/Fable semantics and human approval gates.
+     while preserving browser/Fable semantics and permission gates for policy or
+     out-of-scope changes.
+4. **Commits:** all in-scope changes are committed **before** completion review,
+   and unpublished checkpoints are squashed into one commit before pushing.
    - **`commit-messages`** writes or revises commits with imperative subjects,
-     explanatory body paragraphs, safe Git sequencing, and active-harness agent
-     trailers. Commit all in-scope changes **before** completion review, then
-     squash unpublished checkpoints before pushing.
-4. **Completion review (overrides `/ask-matt`'s automatic `code-review`):**
+     explanatory body paragraphs, safe Git sequencing, and any agent attribution
+     trailers required by the current tool.
+5. **Completion review (overrides `/ask-matt`'s automatic `code-review`):**
    - **`gauntlet-review`** replaces the automatic `code-review` step in
      `/implement` and `/implement-spec`, reviewing all committed changes for
      one PR (one stack layer, standalone task, or complete integration branch)
@@ -55,8 +57,9 @@ coordinator, implementer, and Git ownership boundaries across these steps.
    - Explicit requests for **`/code-review`** still run that skill directly,
      though its single-model output does not replace `gauntlet-review` for
      project completion.
-5. **Publication:** **`gh-stack`** manages stacked branch creation, ordering,
-   and submission; **`/pr`** shapes the pull request body.
+6. **Publication (vendored skills):** included here to complete the delivery
+   flow—**`gh-stack`** manages stacked branch creation, ordering, and
+   submission; **`/pr`** shapes the pull request body.
 
 ## Post-merge maintenance
 
@@ -87,12 +90,12 @@ automatically when their triggers match:
   React/Three.js frontend code while preserving F# ownership of domain and
   layout logic.
 - **`fsharp-refactor-findings`**: strict-gate `fsharp-refactor` findings,
-  browser/Fable evaluation checks, refactor precedence, and four approval
-  gates.
+  browser/Fable evaluation checks, refactor precedence, and permission gates for
+  policy or out-of-scope changes.
 - **`validate-change`**: acceptance-criteria verification, local vs CI policy
   selection, candidate identity, and evidence reuse across handoffs.
 - **`commit-messages`**: commit-message structure, staged-diff inspection, safe
-  Git sequencing, and harness-appropriate agent trailers.
+  Git sequencing, and required agent attribution trailers.
 
 ## Upstream and standalone
 
