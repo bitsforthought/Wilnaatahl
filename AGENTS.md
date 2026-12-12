@@ -115,10 +115,11 @@ designs live under `specs/`.
 
 ## Mandatory dev loop
 
-Before implementing work or running `implement`, `implement-plan`, or
-`implement-spec`, read the [implementation lifecycle](docs/agents/implementation.md).
-Complete every PR-scoped change with
-[`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md).
+Before implementing work, addressing PR feedback, or running `implement`,
+`implement-plan`, or `implement-spec`, read the
+[implementation lifecycle](docs/agents/implementation.md). Every commit to be
+pushed must pass [`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md)
+before push, regardless of why it was created.
 
 ## Published history
 

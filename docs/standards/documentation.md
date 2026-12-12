@@ -8,7 +8,9 @@ contributors and reviewers. (Code comments follow separate rules; see
 
 ## Write for your audience
 
-Good technical writing starts with a clear outline, not a list of reminders.
+The quality bar for every document is whether its intended reader—without the
+author's conversation context—can understand and follow it correctly. Good
+technical writing starts with a clear outline, not a list of reminders.
 Before drafting, identify who will read the document and what they are trying to
 accomplish, outline the narrative flow and key ideas, draft from that outline,
 and then edit while reading as if you were that reader.
@@ -47,7 +49,8 @@ When writing or reviewing any Markdown file, apply three checks:
 
 - **Point directly instead of summarizing or hinting.** When another document
   explains a topic, link to it with a clear label rather than paraphrasing its
-  rules or hinting at where to look.
+  rules, highlighting niche details from it, or hinting at where to look. Let
+  the reader follow the link for the full detail.
 - **Keep each explanation in one home.** Avoid duplicating rules across files or
   contradicting an authoritative guide. Architectural rationale belongs in ADRs
   under `docs/adr/`; current-state design belongs in `docs/architecture.md`.
@@ -58,13 +61,24 @@ When writing or reviewing any Markdown file, apply three checks:
 - **Keep prose coherent.** Use paragraphs for narrative explanation and bullet
   lists for genuine parallel items—not as a grab bag of disconnected reminders.
 
-## Preserve safeguards when editing
+## Preserve comprehension and safeguards when editing
 
 When shortening or reorganizing existing documentation, compare against the
 previous version to verify that necessary safety conditions, exception contracts,
-constraints, and explanations survive. Concision improves a document only when
-essential meaning stays intact.
+constraints, and explanations survive—and that a reader can still parse them
+without guessing. Do not treat safeguards as a keyword checklist: concise prose
+and established technical terms are good, but over-compression that collapses
+rules into telegraphic, hard-to-parse clauses, hides decision boundaries, or
+drops concrete examples needed to disambiguate a rule is a defect.
+
+Treat editorial line-count or length targets for authored Markdown as
+advisory—even when a specification phrases them as requirements—unless a
+demonstrable external constraint (such as a tool-enforced limit) imposes a hard
+cap. Preserve the goal of focus and economy, but prioritize reader comprehension
+and intact safeguards; explain a justified departure rather than compressing
+away clarity.
 
 A nonexistent command, omitted safety precondition, ambiguous required action,
-or broken link is a blocking documentation defect. An equally clear alternative
-heading or phrasing preference is an optional improvement.
+unexplained internal jargon that blocks comprehension, or broken link is a
+blocking documentation defect. An equally clear alternative heading or phrasing
+preference is an optional improvement.
