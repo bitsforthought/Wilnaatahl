@@ -25,7 +25,7 @@ contradicts the request, stop and ask.
    Confirm the PR is `MERGED` and retain its URL, head branch, and `headRefOid`.
 2. Read the trunk from `gh repo view --json defaultBranchRef` and confirm the
    PR's base is that trunk. Stop if its head branch is the trunk.
-3. Set the cleanup set to that PR's local head branch only. Leave unrelated
+3. Limit the cleanup set to that PR's local head branch only. Leave unrelated
    local branches and stack registrations untouched; if the local branch is
    already absent, do not recreate it.
 

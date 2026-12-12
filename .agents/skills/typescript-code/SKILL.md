@@ -26,9 +26,6 @@ Read [shared testing standards](../../../docs/standards/testing.md) and
 
 - **Authoring:** follow `tdd` in vertical red/green slices at the approved test
   seam; return any new seam decisions to the coordinator before implementing.
-- **Reviewing:** confirm assertions use the right Vitest matcher for what is
-  being proved, rely on independent expected values, and cover the full add,
-  update, and remove lifecycle for reactive Koota subscriptions.
 - **Focused checks:** run the targets in
   [Build and Validation](../../../docs/build.md#commands) (`TestTypeScript`,
   `TestKoota`, or `TestTypeScriptWithCoverage`).

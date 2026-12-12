@@ -21,7 +21,7 @@ breakdown, and argument-forwarding syntax:
   policy. Run both only when the change affects their differences or acceptance criteria require
   both.
 - Focused targets iterate quickly but do not replace `npm run validate`: .NET tests alone miss
-  invalid Fable-emitted TypeScript, and TypeScript tests alone do not exercise .NET code.
+  invalid Fable-emitted TypeScript, and TypeScript tests alone do not exercise F# code.
 - Warnings fail the build; fix them rather than suppressing exit status.
 
 ## Scope and reuse
