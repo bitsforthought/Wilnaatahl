@@ -11,7 +11,7 @@ description: >-
 Input: an approved bottom-up plan. Output: a published PR for each completed step.
 You are the coordinator. Read the
 [implementation lifecycle](../../../docs/agents/implementation.md) for testing,
-validation, committed review, and squashing before each push.
+validation, commit preparation, and committed review before each push.
 Use [`gh-stack`](../gh-stack/SKILL.md) for stack commands and branch ownership.
 
 ## Prepare
@@ -57,10 +57,11 @@ When resuming interrupted work or publication, or repairing a lower layer, read
    focused evidence. Return omissions or fixes to the same implementer.
    After two unresolved follow-ups, or a blocked report, stop and record why.
    Preserve incomplete work; do not commit it as complete.
-4. **Validate and review.** Follow the shared lifecycle on the complete layer.
-   Record the reviewed checkpoint and evidence, then squash unpublished
-   checkpoints and verify the publication commit. Keep one owner per edit scope;
-   reuse valid checks and pass evidence paths instead of copied logs.
+4. **Validate, prepare, and review.** Follow the shared lifecycle on the
+   complete layer: validate, consolidate unpublished checkpoints into the
+   intended outgoing commit, and pass `gauntlet-review` on that exact commit
+   SHA before publishing. Keep one owner per edit scope; reuse valid checks and
+   pass evidence paths instead of copied logs.
 5. **Publish.** Require earlier layers to be published, no pending in-scope
    changes, and no `needsRebase` in stack JSON. Run
    `gh stack submit --remote origin --auto --open`. Verify local/remote tip

@@ -8,9 +8,18 @@ description: >-
 
 # Gauntlet review
 
-You are the coordinator. Review all committed changes intended for one PR
-together—one stack layer, a standalone task, or a complete integration branch.
+You are the coordinator. Every outgoing commit must pass `gauntlet-review`
+before push, regardless of why it was created—whether an initial PR commit
+(one stack layer, a standalone task, or a complete integration branch) or a
+follow-up commit on an already-published branch (such as human PR feedback).
 A delegated task's completion is not automatically a separate review boundary.
+
+For a follow-up commit on an already-published branch, review that commit's
+delta and the surrounding context needed to judge it against the originating
+acceptance criteria (including effects on earlier accepted behaviour), rather
+than re-auditing unchanged PR history. When multiple outgoing commits exist,
+each requires review; reviewing only the tip does not cover unreviewed
+ancestors.
 
 This skill is the repository's completion review. Explicit user requests for
 `code-review` still use that skill directly, though its single-model output
@@ -66,8 +75,17 @@ not evidence of Spec compliance.
 Keep review artifacts in session storage outside the repository unless requested.
 Save a machine-generated diff, status, commit list, source manifest, immutable
 candidate files from the pinned Git tree (including added files), relevant base
-files, discovered Spec, and supplied validation results/log paths. Pass file
-paths and a concise scope rather than pasted transcripts.
+files, discovered Spec (plus PR feedback context for follow-up commits), and
+supplied validation results/log paths. Pass file paths and a concise scope
+rather than pasted transcripts.
+
+**Select minimum applicable guides from the actual diff.** Consult
+[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) to determine which language
+and focus-area guides apply to the changed files, and pass their exact paths in
+the `Standards` dispatch packet. Always include
+`docs/standards/documentation.md` whenever `.md` files appear in the diff.
+Reviewers may still identify and apply additional guides when the diff warrants
+them.
 
 Verify that supplied validation evidence matches the pinned candidate (including
 formatting and generated output), not an older `HEAD`. Follow
@@ -92,23 +110,36 @@ session across axes or rounds, and never let reviewers launch nested panels.
 Give every reviewer:
 
 - Its single assigned axis (`Standards` or `Spec`), pinned base/merge-base/candidate
-  SHAs, packet paths, and relevant standards or Spec paths.
+  SHAs, packet paths, and the coordinator-selected standards or Spec paths.
 - The brief from `code-review/SKILL.md`, plus these read-only reviewer rules:
   - **Read-only:** do not edit files, run builds, tests, or validation commands,
     commit, publish, start other agents, or run a nested panel. Inspect only the
     pinned packet, not a mutable worktree.
   - **Complete scope:** account for every changed and added file in the manifest;
     missing material or unfinished inspection is **incomplete**, not clean.
-  - **Focus areas (`Standards` axis):** consult the focus-area table in
-    [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) and its linked guides in
-    `docs/standards/`. Apply a focus area only when the change introduces a
-    concrete, plausible risk in that area; skip borderline areas and record the
-    reason. Applying a focus area does not invent new compliance targets or
-    feature requirements.
+  - **Editorial size targets (both axes):** for authored Markdown, treat
+    line-count or length targets as advisory—even when a Spec states them as
+    requirements—unless backed by a demonstrable external constraint (such as a
+    tool-enforced limit). Prioritize reader comprehension and intact safeguards
+    over arbitrary compression, and explain justified departures rather than
+    demanding harmful shortening.
+  - **Focus areas and coverage evidence (`Standards` axis):** apply every guide
+    supplied by the coordinator in the packet, and consult the focus-area table
+    in [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) for any additional
+    concrete, plausible risk. Explicitly record which guides and focus areas
+    were applied, and why any borderline area was skipped. Whenever
+    `Documentation` applies, even a clean report must include a brief,
+    document-specific comprehension assessment (naming the sections or
+    procedures examined and whether their required actions, exceptions, and
+    links are understandable without conversation context). A bare "no findings"
+    response, or omitting a coordinator-supplied guide such as `Documentation`
+    on a Markdown diff, is **incomplete**, not clean. Applying a focus area does
+    not invent new compliance targets or feature requirements.
   - **Classifications:** label each finding as a **Defect** (concrete failure and
     affected user/reader), **Standards violation** (cited documented rule),
     **Unverified concern** (specific uncertainty plus missing evidence), or
-    **Optional improvement** (non-blocking preference). Keep clean reports brief.
+    **Optional improvement** (non-blocking preference). Keep clean reports brief
+    while meeting the coverage-evidence requirement above.
 
 Current-round reports stay private to you until every assigned reviewer
 completes. Do not adjudicate or edit the candidate before all reviewers return,
@@ -137,9 +168,9 @@ user before making that change.
 ## 5. Run fix rounds and finish
 
 For implementation work, return accepted fixes to the responsible edit owner;
-the lifecycle requires matching validation and a follow-up commit before the
-next review round. For review-only requests, report findings without editing
-files.
+the lifecycle requires matching validation and consolidating unpublished work
+into a revised outgoing commit before the next review round. For review-only
+requests, report findings without editing files.
 
 For each follow-up round:
 
@@ -161,11 +192,10 @@ Allow **at most five rounds total**:
   of progress; never start round six or declare unfinished work complete.
 
 Record the accepted base and reviewed commit SHAs, axis and focus-area
-decisions, session results, ledger and validation paths, and round count. If
-unpublished checkpoints are later squashed into a single publication commit, the
-lifecycle verifies that the Git tree is identical to the reviewed commit; when
-the tree, review base, and acceptance criteria are unchanged, that squash needs
-no new review.
+decisions, session results, ledger and validation paths, and round count.
+Review approval applies to that exact commit SHA; modifying, squashing, or
+replacing the commit after review (even with an identical Git tree) creates a
+new commit identity that requires a new review before push.
 
 Report a concise consolidated summary to the user: completion or blocked status,
 axis and skipped/incomplete states, genuine findings, and key decisions. Keep

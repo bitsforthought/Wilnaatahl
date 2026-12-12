@@ -18,7 +18,10 @@ vendored files.
 | `implement-spec` | The integration branch after all tickets are merged   | You own the integration branch; explicitly authorize ticket implementers to commit their work branches and merger agents to merge those commits |
 
 Use the skill the user requested. An approved spec does not become a stack plan
-when the user asks for `implement-spec`.
+when the user asks for `implement-spec`. Every outgoing commit requires
+`gauntlet-review` before push, regardless of why it was created—including
+follow-up commits on an already-published branch, such as responses to human PR
+feedback.
 
 ## Assign the work
 
@@ -74,30 +77,34 @@ Merger agents merge only committed ticket work. If its worktree still has
 uncommitted changes, return the ticket to its implementer. Ticket checks do not
 replace validation of the complete integration branch.
 
-## Validate, commit, and review
+## Validate, prepare, and review
 
-Apply these steps to the complete task, layer, or integration branch named above:
+Apply these steps to the complete task, layer, integration branch, or follow-up
+change before pushing:
 
 1. Run [`validate-change`](../../.agents/skills/validate-change/SKILL.md).
    Inspect formatting and refactoring output. Record the checked content,
    including generated changes; the old `HEAD` alone does not identify it.
-2. Stage only in-scope changes, inspect the staged diff, and commit with
-   [`commit-messages`](../../.agents/skills/commit-messages/SKILL.md).
-   Reuse an already-committed tip instead of creating an empty commit.
+2. Stage only in-scope changes, inspect the staged diff, and prepare the
+   intended outgoing commit using
+   [Prepare the outgoing commit](#prepare-the-outgoing-commit).
    All in-scope changes must be committed before review. Preserve unrelated
    user changes without adding or discarding them.
-3. Record the base and commit SHAs, then run
-   [`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md) on the
-   complete change.
+3. Record the base and outgoing commit SHAs, then run
+   [`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md) on that
+   exact commit. For a follow-up commit on an already-published branch, review
+   that commit's delta and the surrounding context needed to judge it against
+   the originating acceptance criteria. If multiple outgoing commits exist,
+   each requires review.
 4. Assign accepted fixes and required refactoring to the responsible implementer.
    Refactoring takes place during review fixes, outside the TDD red/green loop.
    Remove dead code and its unused supporting types, keep comments accurate,
    and preserve appropriate visibility. Collect focused results, validate the
-   changed content as required, and make a follow-up commit before reviewing
-   the fixes and regressions they caused.
-5. After validation passes and review accepts the final checkpoint, prepare
-   one publication commit using [Squash before pushing](#squash-before-pushing).
-   Declare completion or publish only after its verification passes.
+   changed content as required, consolidate unpublished work into a revised
+   outgoing commit (preserving published history), and run `gauntlet-review`
+   again.
+5. Push or declare completion only after validation passes, `gauntlet-review`
+   accepts that exact commit SHA, and the worktree and remote tip checks pass.
    A local commit alone does not authorize publication.
 
 The review is required even for small or instruction-only changes.
@@ -112,17 +119,23 @@ Once the trade-off is understood and explicitly decided, follow the decision.
 Apply underlying feedback to equivalent in-scope code without expanding
 unrelated scope; a local correction is not a blanket rule.
 
-## Squash before pushing
+## Prepare the outgoing commit
 
-**Squash** this work's unpublished checkpoints into one commit using
+Local checkpoint commits are useful while working, but consolidate this work's
+unpublished checkpoints into the intended outgoing commit **before** running
+`gauntlet-review`, using
 [`commit-messages`](../../.agents/skills/commit-messages/SKILL.md).
-Reuse the existing tip for zero or one checkpoint.
+Reuse the existing tip when there is already a single unpublished commit,
+rather than creating an empty commit.
 
-**Verify** a clean worktree, unchanged remote tip, and the exact reviewed tree.
-With unpublished checkpoints, the publication commit's parent must be the
-recorded tip to preserve. Record reviewed and publication SHAs with completion
-evidence; reuse it only while content, review base, and acceptance criteria
-remain unchanged.
+**Verify** a clean worktree, unchanged remote tip, and that the outgoing
+commit's parent is the recorded tip to preserve (never rewrite published
+history). Push that exact reviewed commit unchanged. Modifying, squashing, or
+replacing the commit after review—even with an identical Git tree—creates a new
+commit identity that requires a new `gauntlet-review` before push. Validation
+evidence reuse continues to follow
+[`validate-change`](../../.agents/skills/validate-change/SKILL.md#scope-and-reuse);
+the exact-commit requirement governs review approval.
 
 ### Delivering an approved plan
 
@@ -141,18 +154,20 @@ An explicit user request for [`code-review`](../../.agents/skills/code-review/SK
 still runs that skill; its narrower output does not replace `gauntlet-review`.
 
 For `implement`, commit **before** review. Its final commit instruction is
-already satisfied by the verified publication commit if no changes remain;
+already satisfied by the reviewed outgoing commit if no changes remain;
 do not create an empty extra commit.
 
-For `implement-spec`, allow integration pushes and a draft PR before all work
-is complete. Update the last-pushed tip after each authorized draft push; those
-commits are outside the later squash range.
-Keep the PR draft and tickets unresolved until the complete branch
-passes validation and review. Assign accepted findings to its fresh remediation
-implementer, then validate, commit, and review the fixes. Individual tickets do
-not need full validation or completion panels solely because they use specialized
-implementers. Integration or conflict-resolution changes need validation and
-review results for the changed content.
+For `implement-spec`, override its early draft-PR step (opening a draft PR after
+the first merge) and keep incomplete integration work local. Defer pushing and
+creating the PR until the complete integration branch has been consolidated into
+its outgoing commit, validated, and accepted by `gauntlet-review`. When a PR is
+required, open it after that gate passes and keep tickets unresolved until
+publication is complete. Assign accepted findings to its fresh remediation
+implementer, then validate, consolidate the revised outgoing commit, and review
+the fixes. Individual tickets do not need full validation or completion panels
+solely because they use specialized implementers. Integration or
+conflict-resolution changes need validation and review results for the changed
+content.
 
 For a validation-only request, use `validate-change` on the existing change.
 Do not start implementation, seam approval, commits, or a new completion review.
