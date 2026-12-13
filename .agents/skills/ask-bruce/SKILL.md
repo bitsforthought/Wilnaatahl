@@ -24,13 +24,20 @@ coordinator, implementer, and Git ownership boundaries across these steps.
 1. **Upstream planning (`/ask-matt`):** sharpen the idea, record glossary or
    ADR decisions, and produce a spec, tickets, or an approved bottom-up plan.
 2. **Implementation:** pick the workflow matching the work's shape:
-   - **`/implement-plan`**: deliver an approved bottom-up plan as a `gh-stack`,
-     one validated and reviewed layer and PR per step.
-   - **`/implement`** (a standalone task or single ticket) or
-     **`/implement-spec`** (a multi-ticket spec on an integration branch):
-     adapted by the implementation lifecycle. The coordinator delegates scoped
-     code changes to **`fsharp-implementer`** or **`typescript-implementer`**,
-     drives **`/tdd`** in vertical red/green slices at approved seams (applying
+   - **`/implement-pr`**: deliver small work (from a spec, ticket, approved
+     plan, or session context) as a single-commit PR, wrapping vendor
+     `implement` with topic-branch preparation, validation, `gauntlet-review`,
+     and PR publication.
+   - **`/implement-stacks`**: orchestrate an approved spec and its existing
+     tickets into reviewable `gh-stack` PR stacks, running eligible independent
+     tickets concurrently and publishing each validated and reviewed layer
+     immediately.
+   - **`/implement`** (vendor standalone implementation loop) or
+     **`/implement-spec`** (vendor multi-ticket spec on an integration branch):
+     adapted by the implementation lifecycle when invoked directly. Across
+     these workflows, the coordinator delegates scoped code changes to
+     **`fsharp-implementer`** or **`typescript-implementer`**, drives
+     **`/tdd`** in vertical red/green slices at approved seams (applying
      Wilnaatahl's testing standards for foundational F# primitives and the
      checked .NET ECS mock), and relies on **`fsharp-code`** and
      **`typescript-code`** for language and testing rules.
@@ -51,10 +58,10 @@ coordinator, implementer, and Git ownership boundaries across these steps.
      trailers required by the current tool.
 5. **Completion review (overrides `/ask-matt`'s automatic `code-review`):**
    - **`gauntlet-review`** replaces the automatic `code-review` step in
-     `/implement` and `/implement-spec`, reviewing every commit to be pushed
-     (whether an initial PR commit or a follow-up commit such as human PR
-     feedback) across Spec and Standards axes with diverse model providers when
-     available.
+     `/implement` (including via `/implement-pr`) and `/implement-spec`,
+     reviewing every commit to be pushed (whether an initial PR commit or a
+     follow-up commit such as human PR feedback) across Spec and Standards
+     axes with diverse model providers when available.
    - Explicit requests for **`/code-review`** still run that skill directly,
      though its single-model output does not replace `gauntlet-review` for
      project completion.
@@ -81,8 +88,8 @@ stacks or switches workflows on its own:
 ## Underneath: model-invoked layer
 
 Five model-invoked owned skills run underneath the delivery flow (alongside
-`implement-plan` and `gauntlet-review` above). The agent reaches for them
-automatically when their triggers match:
+`implement-pr`, `implement-stacks`, and `gauntlet-review` above). The agent
+reaches for them automatically when their triggers match:
 
 - **`fsharp-code`**: F# coding, testing, and infrastructure standards for
   production browser/Fable `.fs` code, F# tests, `scripts/*.fsx` automation

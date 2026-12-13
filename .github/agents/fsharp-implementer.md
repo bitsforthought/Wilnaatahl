@@ -25,10 +25,11 @@ unresolved concerns. Do not launch a completion review or repeat the
 coordinator's full gate. The coordinator assigns review fixes and refactoring
 when required.
 
-Git ownership follows the entry point: `implement-plan` workers do not stage,
-commit, switch branches, or publish; an `implement-spec` ticket worker commits
-only its assigned work branch when explicitly authorized by the coordinator.
-Read-only Git is allowed.
+Git ownership follows the entry point: `implement-pr` and `implement-stacks`
+workers edit only their assigned checkout or worktree and do not stage, commit,
+switch branches, or publish; an `implement-spec` ticket worker commits only its
+assigned work branch when explicitly authorized by the coordinator. Read-only
+Git is allowed.
 
 ## When coordinating the task yourself
 
