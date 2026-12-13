@@ -43,16 +43,16 @@ coordinator, implementer, and Git ownership boundaries across these steps.
      rewrites, blocking in-scope `note:` advisories, and held-back suggestions
      while preserving browser/Fable semantics and permission gates for policy or
      out-of-scope changes.
-4. **Commits:** unpublished checkpoints are consolidated into the intended
-   outgoing commit **before** completion review, and that exact reviewed commit
-   is pushed unchanged.
+4. **Commits:** unpublished checkpoints are squashed into the single commit to
+   be pushed **before** completion review, and that exact reviewed commit is
+   pushed unchanged.
    - **`commit-messages`** writes or revises commits with imperative subjects,
      explanatory body paragraphs, safe Git sequencing, and any agent attribution
      trailers required by the current tool.
 5. **Completion review (overrides `/ask-matt`'s automatic `code-review`):**
    - **`gauntlet-review`** replaces the automatic `code-review` step in
-     `/implement` and `/implement-spec`, reviewing every outgoing commit before
-     push (whether an initial PR commit or a follow-up commit such as human PR
+     `/implement` and `/implement-spec`, reviewing every commit to be pushed
+     (whether an initial PR commit or a follow-up commit such as human PR
      feedback) across Spec and Standards axes with diverse model providers when
      available.
    - Explicit requests for **`/code-review`** still run that skill directly,
