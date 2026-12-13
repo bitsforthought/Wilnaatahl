@@ -146,13 +146,13 @@ function findOcclusionEvidence(scene: MinimalLabelScene): OcclusionEvidence | un
   for (const target of snapshot.nodes) {
     const targetLabel = labels.get(target.personId);
     if (!targetLabel || targetLabel.visible) continue;
+    const targetBounds = target.projectedBounds;
+    const targetCentre = targetBounds && {
+      x: snapshot.canvas.left + (targetBounds.left + targetBounds.right) / 2,
+      y: snapshot.canvas.top + (targetBounds.top + targetBounds.bottom) / 2,
+    };
     for (const nearer of snapshot.nodes) {
-      const nearerLabel = labels.get(nearer.personId);
-      if (
-        nearer.personId === target.personId ||
-        !nearerLabel?.visible ||
-        nearer.viewSpaceDepth >= target.viewSpaceDepth
-      ) {
+      if (nearer.personId === target.personId || nearer.viewSpaceDepth >= target.viewSpaceDepth) {
         continue;
       }
       const bounds = nearer.projectedBounds;
@@ -168,7 +168,13 @@ function findOcclusionEvidence(scene: MinimalLabelScene): OcclusionEvidence | un
         nearerBounds.left < targetLabel.rect.left + targetLabel.rect.width &&
         targetLabel.rect.top < nearerBounds.bottom &&
         nearerBounds.top < targetLabel.rect.top + targetLabel.rect.height;
-      if (overlaps) return { target, nearer };
+      const containsTargetCentre =
+        targetCentre &&
+        targetCentre.x >= nearerBounds.left &&
+        targetCentre.x <= nearerBounds.right &&
+        targetCentre.y >= nearerBounds.top &&
+        targetCentre.y <= nearerBounds.bottom;
+      if (overlaps || containsTargetCentre) return { target, nearer };
     }
   }
   return undefined;
