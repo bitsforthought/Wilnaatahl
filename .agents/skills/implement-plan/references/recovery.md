@@ -16,10 +16,10 @@ Meet the [publication checks](../SKILL.md#complete-each-step).
 
 ## Repair a lower layer
 
-Fix and consolidate the owning layer, then **restack** with `gh-stack`. Require
-matching validation and `gauntlet-review` on each affected layer's exact
-outgoing commit before publishing the repaired suffix together.
+Fix the owning layer and squash its unpublished commits into one commit before
+review, then **restack** with `gh-stack`. Require matching validation and
+`gauntlet-review` on each affected layer's exact commit to be pushed before
+publishing the repaired layer and its rebased dependants together.
 
-For descendants, record the rebased published tip as the consolidation boundary.
-Preserve that history; consolidate only later unpublished fix commits before
-review.
+For dependant layers, record the rebased published tip as the squash boundary.
+Preserve that history; squash only later unpublished fix commits before review.

@@ -58,9 +58,9 @@ When resuming interrupted work or publication, or repairing a lower layer, read
    After two unresolved follow-ups, or a blocked report, stop and record why.
    Preserve incomplete work; do not commit it as complete.
 4. **Validate, prepare, and review.** Follow the shared lifecycle on the
-   complete layer: validate, consolidate unpublished checkpoints into the
-   intended outgoing commit, and pass `gauntlet-review` on that exact commit
-   SHA before publishing. Keep one owner per edit scope; reuse valid checks and
+   complete layer: validate, squash unpublished checkpoints into the single
+   commit to be pushed, and pass `gauntlet-review` on that exact commit SHA
+   before publishing. Keep one owner per edit scope; reuse valid checks and
    pass evidence paths instead of copied logs.
 5. **Publish.** Require earlier layers to be published, no pending in-scope
    changes, and no `needsRebase` in stack JSON. Run

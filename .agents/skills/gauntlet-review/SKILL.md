@@ -8,7 +8,7 @@ description: >-
 
 # Gauntlet review
 
-You are the coordinator. Every outgoing commit must pass `gauntlet-review`
+You are the coordinator. Every commit to be pushed must pass `gauntlet-review`
 before push, regardless of why it was created—whether an initial PR commit
 (one stack layer, a standalone task, or a complete integration branch) or a
 follow-up commit on an already-published branch (such as human PR feedback).
@@ -17,7 +17,7 @@ A delegated task's completion is not automatically a separate review boundary.
 For a follow-up commit on an already-published branch, review that commit's
 delta and the surrounding context needed to judge it against the originating
 acceptance criteria (including effects on earlier accepted behaviour), rather
-than re-auditing unchanged PR history. When multiple outgoing commits exist,
+than re-auditing unchanged PR history. When multiple commits are to be pushed,
 each requires review; reviewing only the tip does not cover unreviewed
 ancestors.
 
@@ -107,43 +107,50 @@ in one turn—3 for `Standards` (Anthropic, OpenAI, Google) and 3 for `Spec`
 (Anthropic, OpenAI, Google; omitted when **no spec available**). Never reuse a
 session across axes or rounds, and never let reviewers launch nested panels.
 
-Give every reviewer:
+Supply each reviewer with:
 
 - Its single assigned axis (`Standards` or `Spec`), pinned base/merge-base/candidate
   SHAs, packet paths, and the coordinator-selected standards or Spec paths.
-- The brief from `code-review/SKILL.md`, plus these read-only reviewer rules:
-  - **Read-only:** do not edit files, run builds, tests, or validation commands,
-    commit, publish, start other agents, or run a nested panel. Inspect only the
-    pinned packet, not a mutable worktree.
-  - **Complete scope:** account for every changed and added file in the manifest;
-    missing material or unfinished inspection is **incomplete**, not clean.
-  - **Editorial size targets (both axes):** for authored Markdown, treat
-    line-count or length targets as advisory—even when a Spec states them as
-    requirements—unless backed by a demonstrable external constraint (such as a
-    tool-enforced limit). Prioritize reader comprehension and intact safeguards
-    over arbitrary compression, and explain justified departures rather than
-    demanding harmful shortening.
-  - **Focus areas and coverage evidence (`Standards` axis):** apply every guide
-    supplied by the coordinator in the packet, and consult the focus-area table
-    in [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) for any additional
-    concrete, plausible risk. Explicitly record which guides and focus areas
-    were applied, and why any borderline area was skipped. Whenever
-    `Documentation` applies, even a clean report must include a brief,
-    document-specific comprehension assessment (naming the sections or
-    procedures examined and whether their required actions, exceptions, and
-    links are understandable without conversation context). A bare "no findings"
-    response, or omitting a coordinator-supplied guide such as `Documentation`
-    on a Markdown diff, is **incomplete**, not clean. Applying a focus area does
-    not invent new compliance targets or feature requirements.
-  - **Classifications:** label each finding as a **Defect** (concrete failure and
-    affected user/reader), **Standards violation** (cited documented rule),
-    **Unverified concern** (specific uncertainty plus missing evidence), or
-    **Optional improvement** (non-blocking preference). Keep clean reports brief
-    while meeting the coverage-evidence requirement above.
+- The axis brief from `code-review/SKILL.md` and the
+  [Reviewer instructions](#reviewer-instructions) below.
 
-Current-round reports stay private to you until every assigned reviewer
+Keep current-round reports private to you until every assigned reviewer
 completes. Do not adjudicate or edit the candidate before all reviewers return,
 and never count a failed or incomplete session as clean.
+
+### Reviewer instructions
+
+Include these rules in every reviewer sub-agent prompt (they are addressed
+directly to the reviewer):
+
+- **Read-only:** do not edit files, run builds, tests, or validation commands,
+  commit, publish, start other agents, or run a nested panel. Inspect only the
+  pinned packet, not a mutable worktree.
+- **Complete scope:** account for every changed and added file in the manifest;
+  missing material or unfinished inspection is **incomplete**, not clean.
+- **Editorial size targets (both axes):** for authored Markdown, treat
+  line-count or length targets as advisory—even when a Spec states them as
+  requirements—unless backed by a demonstrable external constraint (such as a
+  tool-enforced limit). Prioritize reader comprehension and intact safeguards
+  over arbitrary compression, and explain justified departures rather than
+  demanding harmful shortening.
+- **Focus areas and coverage evidence (`Standards` axis):** apply every guide
+  supplied by the coordinator in the packet, and consult the focus-area table in
+  [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) for any additional
+  concrete, plausible risk. Explicitly record which guides and focus areas were
+  applied, and why any borderline area was skipped. Whenever `Documentation`
+  applies, even a clean report must include a brief, document-specific
+  comprehension assessment (naming the sections or procedures examined and
+  whether their required actions, exceptions, and links are understandable
+  without conversation context). A bare "no findings" response, or omitting a
+  coordinator-supplied guide such as `Documentation` on a Markdown diff, is
+  **incomplete**, not clean. Applying a focus area does not invent new
+  compliance targets or feature requirements.
+- **Classifications:** label each finding as a **Defect** (concrete failure and
+  affected user/reader), **Standards violation** (cited documented rule),
+  **Unverified concern** (specific uncertainty plus missing evidence), or
+  **Optional improvement** (non-blocking preference). Keep clean reports brief
+  while meeting the coverage-evidence requirement above.
 
 ## 4. Adjudicate on evidence
 
@@ -168,8 +175,8 @@ user before making that change.
 ## 5. Run fix rounds and finish
 
 For implementation work, return accepted fixes to the responsible edit owner;
-the lifecycle requires matching validation and consolidating unpublished work
-into a revised outgoing commit before the next review round. For review-only
+the lifecycle requires matching validation and squashing unpublished work into
+a revised commit to be pushed before the next review round. For review-only
 requests, report findings without editing files.
 
 For each follow-up round:
