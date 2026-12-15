@@ -1,9 +1,7 @@
 ---
 name: implement-pr
-description: >-
-  Deliver small work as a single-commit pull request, from topic-branch
-  preparation through validation, gauntlet review, and PR creation. Use for a
-  spec, ticket, approved plan, or session task that fits one PR.
+disable-model-invocation: true
+description: Deliver small work as a single-commit pull request, from topic-branch preparation through validation, gauntlet review, and PR creation.
 ---
 
 # Implement a single PR
@@ -14,8 +12,12 @@ request targeting the delivery base.
 
 You are the coordinator. Read the
 [implementation lifecycle](../../../docs/agents/implementation.md) before
-starting; it owns coordinator/implementer handoffs, test seams, validation,
-commit preparation, and committed review.
+starting; it owns test seams, TDD, validation, commit preparation, and
+committed review. You own state-changing Git operations and gate the complete
+single-PR change before publishing it. You may do the implementation work
+yourself in this checkout or assign scoped work to `fsharp-implementer` or
+`typescript-implementer` (who return uncommitted changes with a **candidate**
+or **blocked** report).
 
 ## 1. Prepare branch and scope
 
@@ -38,14 +40,19 @@ Record the branch name, delivery base, and **tip to preserve** (the last-pushed
 commit if already published, or the starting base commit for a new branch), and
 update recorded validation and review evidence as work progresses.
 
-## 2. Implement via vendor implement
+## 2. Implement the change
 
-Read and follow [vendor `implement`](../implement/SKILL.md) directly as the
+Read and follow [`implement`](../implement/SKILL.md) directly as the
 implementation loop (it sets `disable-model-invocation: true`, so read the file
-rather than invoking it via the Skill tool), with
-[Adapting Matt Pocock's implementation skills](../../../docs/agents/implementation.md#adapting-matt-pococks-implementation-skills)
-authoritative wherever vendor `implement` differs (review tool, commit timing,
-and continuing through publication).
+rather than invoking it via the Skill tool), with these overrides:
+
+- Replace `implement`'s automatic `code-review` step with `gauntlet-review`
+  (Step 3).
+- Finalize the commit **before** `gauntlet-review`; `implement`'s final commit
+  step is already satisfied by that reviewed commit if no changes remain (do not
+  create an empty extra commit).
+- Continue through pushing that exact reviewed commit and creating the PR
+  (Step 4) rather than stopping at a local commit.
 
 Follow [Assign the work](../../../docs/agents/implementation.md#assign-the-work)
 for specialist delegation (`fsharp-implementer`, `typescript-implementer`, or
@@ -101,6 +108,6 @@ workflow; address PR feedback only when explicitly requested.
   publication.
 - **Published history:** once a commit is pushed,
   [Published history](../../../AGENTS.md#published-history) governs all repairs
-  and follow-up changes. Add reviewed follow-up commits rather than amending or
-  rewriting published history; the single-commit initial-PR rule applies only to
-  unpublished commits before initial publication.
+  and follow-up changes: a published branch keeps its published commits intact
+  and adds reviewed follow-up commits above them rather than amending or
+  rewriting published history.

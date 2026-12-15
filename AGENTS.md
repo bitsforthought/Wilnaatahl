@@ -115,12 +115,12 @@ designs live under `specs/`.
 
 ## Mandatory dev loop
 
-For small work targeting a single pull request, use
-[`implement-pr`](.agents/skills/implement-pr/SKILL.md); for larger ticketed
-specs delivered as stacked PRs, use
-[`implement-stacks`](.agents/skills/implement-stacks/SKILL.md). Before
-implementing work, addressing PR feedback, or running `implement-pr`,
-`implement-stacks`, `implement`, or `implement-spec`, read the
+For small work targeting a single pull request, follow
+[`/implement-pr`](.agents/skills/implement-pr/SKILL.md); for larger ticketed
+specs delivered as stacked PRs, follow
+[`/implement-stacks`](.agents/skills/implement-stacks/SKILL.md). Before
+implementing work, addressing PR feedback, or running `/implement-pr` or
+`/implement-stacks`, read the
 [implementation lifecycle](docs/agents/implementation.md). Every commit to be
 pushed must pass [`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md)
 before push, regardless of why it was created.

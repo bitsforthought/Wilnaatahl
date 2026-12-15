@@ -161,8 +161,10 @@ An upstream-managed skill explicitly excluded from that source and skill-metadat
 policy so it can be retained as supplied.
 The policy calls this category vendor; upstream identifies the supplying project
 rather than a separate ownership category.
-Refer to a uniquely named skill (such as `code-review`) by name alone; use
-"vendored" only when contrasting it with owned skills.
+Refer to a uniquely named skill (such as `code-review` or `implement`) by name
+alone; use "vendored" only when contrasting it with owned skills.
+_Avoid_: vendor `<skill-name>` (for example, "vendor `implement`"; "vendor" is a
+noun, not an adjective)
 
 **Source rewriting**:
 Automatic refactoring and formatting of maintained repository source, distinct

@@ -1,34 +1,21 @@
 # Implementation lifecycle
 
-This document is for the **coordinator**: the agent running `implement-pr`,
-`implement-stacks`, `implement`, or `implement-spec`. Read it before starting
-work. You assign edits, check the complete change, commit it, and organize its
-review. An **implementer** makes assigned changes and runs focused checks. When
-running `implement-pr` or `implement`, you may do that work yourself instead of
-assigning it to another agent.
+This document is for the **coordinator**: the agent running `/implement-pr`,
+`/implement-stacks`, or ad-hoc implementation and PR-feedback work. Read it
+before starting work. You own state-changing Git operations, assign edits, check
+the complete change, commit it, and organize its review. An **implementer**
+makes assigned changes inside its assigned checkout or worktree, runs focused
+checks, and returns uncommitted changes.
 
-These rules adapt Matt Pocock's implementation skills without changing the
-vendored files.
-
-## Choose when to complete the review
-
-| Skill              | Review is required for                                | Who changes Git state                                                                                                                           |
-| ------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `implement-pr`     | The complete single-PR change before publishing it    | You; implementers return uncommitted changes                                                                                                    |
-| `implement-stacks` | Each layer before publishing it and starting the next | You; implementers edit isolated worktrees and return uncommitted changes                                                                        |
-| `implement`        | The complete standalone task                          | You                                                                                                                                             |
-| `implement-spec`   | The integration branch after all tickets are merged   | You own the integration branch; explicitly authorize ticket implementers to commit their work branches and merger agents to merge those commits |
-
-Use the skill the user requested. Requesting `implement-spec` runs that workflow
-rather than `implement-stacks`. Every commit to be pushed requires
-`gauntlet-review` before push, regardless of why it was created—including
-follow-up commits on an already-published branch, such as responses to human PR
-feedback.
+Every commit to be pushed requires
+[`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md) before push,
+regardless of why it was created—including follow-up commits on an
+already-published branch, such as responses to human PR feedback.
 
 ## Assign the work
 
 Before assigning edits, identify the acceptance criteria, review base, and Git
-owners in the table above. Assign each edit scope to one implementer.
+ownership boundaries. Assign each edit scope to one implementer.
 Record the tip to preserve: the last-pushed commit, or the starting parent for
 a new branch. For a tool-managed stack repair, use the
 [repair guidance](../../.agents/skills/implement-stacks/references/recovery.md#repair-a-lower-layer)
@@ -69,20 +56,10 @@ evidence. Check the report against the actual change; return omissions to the
 same implementer. Pass paths, not copied logs. Reuse unchanged check results
 according to [`validate-change`](../../.agents/skills/validate-change/SKILL.md#scope-and-reuse).
 
-### Ticket branches in `implement-spec`
-
-Keep its separate worktrees and merger agents. Require each ticket implementer
-to pass its focused checks and commit its work before merging the latest integration
-tip. After the merge, it must resolve conflicts, recheck the combined change,
-commit fixes, and report the final commit from a clean worktree.
-Merger agents merge only committed ticket work. If its worktree still has
-uncommitted changes, return the ticket to its implementer. Ticket checks do not
-replace validation of the complete integration branch.
-
 ## Validate, prepare, and review
 
-Apply these steps to the complete task, layer, integration branch, or follow-up
-change before pushing:
+Apply these steps to the complete task, layer, or follow-up change before
+pushing:
 
 1. Run [`validate-change`](../../.agents/skills/validate-change/SKILL.md).
    Inspect formatting and refactoring output. Record the checked content,
@@ -111,6 +88,9 @@ change before pushing:
 
 The review is required even for small or instruction-only changes.
 Stop and report **blocked** if a required check or review remains unresolved.
+For a validation-only request, run `validate-change` on the existing change
+without starting implementation, seam approval, commits, or a new completion
+review.
 
 ## Handling review feedback
 
@@ -138,48 +118,3 @@ commit identity that requires a new `gauntlet-review` before push. Validation
 evidence reuse continues to follow
 [`validate-change`](../../.agents/skills/validate-change/SKILL.md#scope-and-reuse);
 the exact-commit requirement governs review approval.
-
-### Delivering a single PR
-
-For small work supplied as a spec, ticket, approved plan, or session context,
-use [`implement-pr`](../../.agents/skills/implement-pr/SKILL.md): prepare the
-topic branch, wrap vendor `implement` with this lifecycle, finalize one
-reviewed commit, and publish the PR.
-
-### Delivering a ticketed spec as stacks
-
-Use [`implement-stacks`](../../.agents/skills/implement-stacks/SKILL.md) when
-delivering an approved spec and its existing tickets as reviewable `gh stack`
-PRs. The coordinator derives reviewable layers automatically, schedules
-eligible independent tickets concurrently in isolated worktrees, owns
-state-changing Git operations and stack integration, and publishes each
-validated and reviewed layer immediately before starting the ticket's next
-layer.
-
-### Adapting Matt Pocock's implementation skills
-
-Replace the automatic `code-review` step in `implement` and `implement-spec`
-with `gauntlet-review`. Do not run a second automatic Standards/Spec review.
-An explicit user request for [`code-review`](../../.agents/skills/code-review/SKILL.md)
-still runs that skill; its narrower output does not replace `gauntlet-review`.
-
-For `implement` (including when wrapped by `implement-pr`), commit **before**
-review. Its final commit instruction is already satisfied by the reviewed commit
-to be pushed if no changes remain; do not create an empty extra commit. When
-running `implement-pr`, continue through pushing that exact reviewed commit and
-creating the PR rather than stopping at a local commit.
-
-For `implement-spec`, override its early draft-PR step (opening a draft PR after
-the first merge) and keep incomplete integration work local. Defer pushing and
-creating the PR until the complete integration branch has been squashed into
-the commit to be pushed, validated, and accepted by `gauntlet-review`. When a
-PR is required, open it after that gate passes and keep tickets unresolved until
-publication is complete. Assign accepted findings to its fresh remediation
-implementer, then validate, squash unpublished fixes into the revised commit to
-be pushed, and review the fixes. Individual tickets do not need full validation
-or completion panels solely because they use specialized implementers.
-Integration or conflict-resolution changes need validation and review results
-for the changed content.
-
-For a validation-only request, use `validate-change` on the existing change.
-Do not start implementation, seam approval, commits, or a new completion review.

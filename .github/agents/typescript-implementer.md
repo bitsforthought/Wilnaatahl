@@ -24,10 +24,9 @@ with changed files, decisions or deviations, evidence paths, and unresolved
 concerns. The coordinator owns completion validation and review, assigning fixes
 and refactoring as needed; do not launch a review or duplicate its gate.
 
-Git ownership follows the entry point: no state-changing Git as an
-`implement-pr` or `implement-stacks` worker (edit only the assigned checkout or
-worktree); commit only the assigned `implement-spec` work branch when explicitly
-authorized. Read-only Git is allowed.
+Do not run state-changing Git commands: edit only your assigned checkout or
+worktree and leave staging, committing, branch switching, and publication to
+the coordinator. Read-only Git is allowed.
 
 ## When coordinating the task yourself
 
