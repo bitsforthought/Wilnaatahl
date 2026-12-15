@@ -121,6 +121,12 @@ commit to be pushed must pass
 [`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md) before push,
 regardless of why it was created.
 
+## Pull request comments
+
+Before posting a new pull request comment (conversation comment, inline review
+comment, reply, or review body with text) or editing an existing pull request
+comment, invoke [`pr-comment`](.agents/skills/pr-comment/SKILL.md).
+
 ## Published history
 
 Do not amend a commit after its branch has been pushed by default. Add a
