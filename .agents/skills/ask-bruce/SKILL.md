@@ -77,7 +77,7 @@ stacks or switches workflows on its own:
 
 ## Underneath: model-invoked layer
 
-Five model-invoked owned skills run underneath the delivery flow (alongside
+Six model-invoked owned skills run underneath the delivery flow (alongside
 `gauntlet-review` above). The agent reaches for them automatically when their
 triggers match:
 
@@ -94,6 +94,9 @@ triggers match:
   selection, candidate identity, and evidence reuse across handoffs.
 - **`commit-messages`**: commit-message structure, staged-diff inspection, safe
   Git sequencing, and required agent attribution trailers.
+- **`pr-comment`**: attribution prefixing and edit preservation for agent-posted
+  pull request comments, inline review comments, replies, and review bodies with
+  text.
 
 ## Upstream and standalone
 
