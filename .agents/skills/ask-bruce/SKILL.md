@@ -32,15 +32,6 @@ coordinator, implementer, and Git ownership boundaries across these steps.
      tickets as reviewable `gh-stack` PR stacks, coordinating concurrent agents
      on independent tickets and publishing each validated and reviewed layer
      immediately.
-
-   Both are user-invoked (`disable-model-invocation: true`). Coordinators may
-   delegate scoped code changes to **`fsharp-implementer`** or
-   **`typescript-implementer`** (or work directly when appropriate), apply
-   **`/tdd`** in vertical red/green slices at approved seams for behavioural
-   changes (following Wilnaatahl's testing standards for foundational F#
-   primitives and the checked .NET ECS mock), and follow **`fsharp-code`** and
-   **`typescript-code`** for language and testing rules.
-
 3. **Validation:**
    - **`validate-change`** checks acceptance criteria and runs the build, test,
      coverage, and lint gate (`npm run validate` locally;

@@ -12,12 +12,9 @@ request targeting the delivery base.
 
 You are the coordinator. Read the
 [implementation lifecycle](../../../docs/agents/implementation.md) before
-starting; it owns test seams, TDD, validation, commit preparation, and
-committed review. You own state-changing Git operations and gate the complete
-single-PR change before publishing it. You may do the implementation work
-yourself in this checkout or assign scoped work to `fsharp-implementer` or
-`typescript-implementer` (who return uncommitted changes with a **candidate**
-or **blocked** report).
+starting. For single-PR work, you may implement the change yourself in this
+checkout instead of delegating to `fsharp-implementer` or
+`typescript-implementer`.
 
 ## 1. Prepare branch and scope
 
@@ -54,10 +51,7 @@ rather than invoking it via the Skill tool), with these overrides:
 - Continue through pushing that exact reviewed commit and creating the PR
   (Step 4) rather than stopping at a local commit.
 
-Follow [Assign the work](../../../docs/agents/implementation.md#assign-the-work)
-for specialist delegation (`fsharp-implementer`, `typescript-implementer`, or
-direct execution in this checkout) and **candidate** / **blocked** handoffs with
-focused evidence paths.
+Follow [Assign the work](../../../docs/agents/implementation.md#assign-the-work).
 
 ## 3. Validate, finalize commit, and review
 
