@@ -26,8 +26,8 @@ responsible implementer instead of discarding or prematurely committing them.
 existing PRs and finish only missing operations (such as PR body formatting or
 missing tracking). Restore absent `origin/<branch>` tracking; stop on partial,
 diverged, or conflicting stack or remote configuration. Meet every
-[publication check](../SKILL.md#complete-each-layer) before recording the layer
-as published and advancing dependent work.
+[publication check](../SKILL.md#steps) before recording the layer as published
+and advancing dependent work.
 
 ## Repair a lower layer
 
@@ -36,9 +36,8 @@ Fix the owning layer on its owning branch while preserving published history:
 - **Unpublished owning layer:** squash its unpublished commits into one commit
   before review.
 - **Published owning layer:** add a follow-up fix commit so collaborators can
-  fast-forward normally; an initial single-commit PR does not authorize amending
-  or rewriting published history. Rewrite a pushed commit only with explicit
-  human approval or when the branch is known to be unshared.
+  fast-forward normally; rewrite a pushed commit only with explicit human
+  approval or when the branch is known to be unshared.
 
 Before rebasing already-published descendant layers, confirm the
 [Published history](../../../../AGENTS.md#published-history) condition (explicit
