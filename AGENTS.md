@@ -121,11 +121,10 @@ commit to be pushed must pass
 [`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md) before push,
 regardless of why it was created.
 
-## Pull request comments
+## GitHub comments
 
-Before posting a new pull request comment (conversation comment, inline review
-comment, reply, or review body with text) or editing an existing pull request
-comment, invoke [`pr-comment`](.agents/skills/pr-comment/SKILL.md).
+Before posting a new GitHub issue or pull request comment, invoke
+[`github-comment`](.agents/skills/github-comment/SKILL.md).
 
 ## Published history
 

@@ -94,9 +94,8 @@ triggers match:
   selection, candidate identity, and evidence reuse across handoffs.
 - **`commit-messages`**: commit-message structure, staged-diff inspection, safe
   Git sequencing, and required agent attribution trailers.
-- **`pr-comment`**: attribution prefixing and edit preservation for agent-posted
-  pull request comments, inline review comments, replies, and review bodies with
-  text.
+- **`github-comment`**: attribution prefixing for new agent-posted GitHub issue
+  and pull request comments.
 
 ## Upstream and standalone
 
