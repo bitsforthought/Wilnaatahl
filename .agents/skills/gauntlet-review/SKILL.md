@@ -54,8 +54,7 @@ candidate tree.
 
 Record the fixed-point SHA, actual merge-base, and candidate SHA (plus the
 parent tip for a stacked layer). Review committed changes only, including every
-in-scope new file; commit, stash, or resolve any uncommitted working-tree
-changes before dispatch.
+in-scope new file.
 
 Follow [`code-review`](../code-review/SKILL.md) for Spec discovery (commit issue
 references, user-supplied path, or matching file under `docs/`, `specs/`, or
