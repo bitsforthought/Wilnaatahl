@@ -1,9 +1,11 @@
 # Documentation standards
 
 This guide defines how Markdown documentation in Wilnaatahl is written and
-reviewed. It applies to `.md` files—human guides, architecture documents,
-standards, specifications, and agent instructions—and is intended for both
-contributors and reviewers. (Code comments follow separate rules; see
+reviewed. It applies uniformly to every `.md` file—human guides, architecture
+documents, standards, specifications, and agent instructions—and to every
+Markdown diff regardless of size, including full rewrites, small edits,
+follow-up commits, and review fix rounds. It is intended for both contributors
+and reviewers. (Code comments follow separate rules; see
 [coding standards](../../CODING_STANDARDS.md).)
 
 ## Write for your audience
@@ -26,6 +28,10 @@ Tailor tone, structure, and detail to the audience:
   instructions, `docs/agents/*.md`): keep instructions direct, procedural, and
   lean. Do not mix agent-only workflow rules (such as commit trailers, review
   loops, or context-window management) into human-facing guides.
+
+While tone and level of detail vary by audience, the standards below for
+readability, terminology, single-home ownership, and editing review apply
+equally to human-facing and agent-facing documentation.
 
 ## Test every claim, gap, and term
 
@@ -61,15 +67,30 @@ When writing or reviewing any Markdown file, apply three checks:
 - **Keep prose coherent.** Use paragraphs for narrative explanation and bullet
   lists for genuine parallel items—not as a grab bag of disconnected reminders.
 
-## Preserve comprehension and safeguards when editing
+## Evaluate edits in full surrounding context
 
-When shortening or reorganizing existing documentation, compare against the
-previous version to verify that necessary safety conditions, exception contracts,
-constraints, and explanations survive—and that a reader can still parse them
-without guessing. Do not treat safeguards as a keyword checklist: concise prose
-and established technical terms are good, but over-compression that collapses
-rules into telegraphic, hard-to-parse clauses, hides decision boundaries, or
-drops concrete examples needed to disambiguate a rule is a defect.
+Small edits, follow-up commits, and review fix rounds frequently introduce
+spliced clauses, awkward wording, or abrupt transitions that look harmless in an
+isolated diff hunk yet degrade the finished section. Read every changed line in
+the context of its full surrounding paragraph and section—never as an isolated
+diff hunk—checking readability, natural phrasing, grammar, terminology, and
+narrative coherence across the edited section.
+
+When editing, shortening, or reorganizing existing documentation, check both
+sides of the change symmetrically:
+
+- **Preserve comprehension and safeguards:** compare against the previous
+  version to verify that necessary safety conditions, exception contracts,
+  constraints, and explanations survive—and that a reader can still parse them
+  without guessing. Do not treat safeguards as a keyword checklist: concise
+  prose and established technical terms are good, but over-compression that
+  collapses rules into telegraphic, hard-to-parse clauses, hides decision
+  boundaries, or drops concrete examples needed to disambiguate a rule is a
+  defect.
+- **Preserve single-home links:** inspect linked authoritative documents in the
+  repository—even when those targets are unchanged in the diff—to verify that
+  added or relocated prose links cleanly instead of duplicating, paraphrasing,
+  or summarizing rules owned by the linked home, and does not contradict it.
 
 Treat editorial line-count or length targets for authored Markdown as
 advisory—even when a specification phrases them as requirements—unless a
@@ -78,7 +99,22 @@ cap. Preserve the goal of focus and economy, but prioritize reader comprehension
 and intact safeguards; explain a justified departure rather than compressing
 away clarity.
 
-A nonexistent command, omitted safety precondition, ambiguous required action,
-unexplained internal jargon that blocks comprehension, or broken link is a
-blocking documentation defect. An equally clear alternative heading or phrasing
-preference is an optional improvement.
+## Blocking defects vs. optional improvements
+
+Treat the following issues in any edited or added Markdown section as blocking
+documentation defects:
+
+- A nonexistent command, omitted safety precondition, ambiguous required action,
+  or broken link.
+- Unexplained internal jargon or inconsistent terminology that blocks
+  comprehension or conflicts with [GLOSSARY.md](../../GLOSSARY.md).
+- Duplication, paraphrasing, or redundant summaries of rules already owned by a
+  linked authoritative document, or prose that contradicts that document.
+- Edits that degrade readability, natural phrasing, grammar, or narrative
+  coherence in their surrounding paragraph or section (such as spliced clauses,
+  choppy transitions, or awkward wording).
+
+Reserve optional improvements strictly for genuinely equivalent
+alternatives—such as a different heading or phrasing that is equally clear,
+grammatical, and readable in context. Do not downgrade a concrete readability
+regression or single-home duplication to an optional preference.

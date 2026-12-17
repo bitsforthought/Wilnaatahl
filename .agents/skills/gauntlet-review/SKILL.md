@@ -31,19 +31,31 @@ authorize edits, commits, or publication.
 ## 1. Pin the inputs and discover the Spec
 
 Use the fixed point the user supplied (commit, branch, tag, or merge-base), or
-the lifecycle's recorded review base. If neither is available, ask for it.
-Confirm the fixed point resolves and the diff is non-empty before dispatching
-reviewers:
+the lifecycle's recorded review base, and pin the target candidate commit SHA
+(the specified candidate commit, or `HEAD` when reviewing the current branch
+tip). If no fixed point is available, ask for it. Confirm the fixed point
+resolves, the diff is non-empty, the worktree is clean, and `HEAD` matches the
+pinned candidate commit SHA before dispatching any round:
 
 ```text
 git rev-parse <fixed-point>
+git rev-parse HEAD
+git status --porcelain --untracked-files=all
 git diff <fixed-point>...HEAD
 git log <fixed-point>..HEAD --oneline
 ```
 
+If `git status --porcelain --untracked-files=all` is non-empty or `HEAD` does
+not match the pinned candidate commit SHA, **fail fast and stop** so the dirty
+state or checkout mismatch is resolved explicitly—do not work around it with
+temporary worktrees or fallback inspection paths. Keep the checkout clean and
+unchanged for the entire review round so parallel reviewers read a consistent
+candidate tree.
+
 Record the fixed-point SHA, actual merge-base, and candidate SHA (plus the
 parent tip for a stacked layer). Review committed changes only, including every
-in-scope new file; pending in-scope edits must be committed before dispatch.
+in-scope new file; commit, stash, or resolve any uncommitted working-tree
+changes before dispatch.
 
 Follow [`code-review`](../code-review/SKILL.md) for Spec discovery (commit issue
 references, user-supplied path, or matching file under `docs/`, `specs/`, or
@@ -66,18 +78,29 @@ not evidence of Spec compliance.
   to another standard-cost model from the same provider; escalate if no complete
   review can be obtained for that provider. Do not ask the user to pick routine
   models.
-- **Single-provider harness** (such as Claude Code or OpenAI Codex): skip the
-  multi-provider fan-out and invoke [`code-review`](../code-review/SKILL.md)
-  directly, then proceed to Step 4 for adjudication and fix rounds.
+- **Single-provider harness** (such as Claude Code or OpenAI Codex): complete
+  the packet and axis-isolation setup below, then skip the multi-provider
+  fan-out and invoke [`code-review`](../code-review/SKILL.md) directly
+  (applying the same axis-specific inputs and reviewer rules) before proceeding
+  to Step 4 for adjudication and fix rounds.
 
 ### Candidate packet and validation check
 
 Keep review artifacts in session storage outside the repository unless requested.
-Save a machine-generated diff, status, commit list, source manifest, immutable
-candidate files from the pinned Git tree (including added files), relevant base
-files, discovered Spec (plus PR feedback context for follow-up commits), and
-supplied validation results/log paths. Pass file paths and a concise scope
-rather than pasted transcripts.
+Save the pinned commit SHAs (fixed-point, merge-base, candidate), a
+machine-generated diff (and resolution diff on fix rounds), status, commit list,
+source manifest, discovered Spec, supplied validation results/log paths, and
+prior-round adjudication notes. Do not copy base or candidate file trees into
+session storage; the clean pinned checkout already holds the candidate tree and
+Git preserves base blobs by commit identity.
+
+**Isolate pull request feedback by axis.** On follow-up commits addressing human
+pull request feedback, save the pull request feedback / review-comment artifact
+for `Spec` reviewers and coordinator adjudication only. Omit pull request
+feedback from `Standards` packets and prompts so `Standards` remains an
+independent audit against repository standards.
+
+Pass file paths and a concise scope rather than pasted transcripts.
 
 **Select minimum applicable guides from the actual diff.** Consult
 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) to determine which language
@@ -93,9 +116,8 @@ formatting and generated output), not an older `HEAD`. Follow
 whether earlier validation runs are still valid: for Fable code changes, `.NET`
 tests alone miss invalid emitted TypeScript, and TypeScript tests alone do not
 exercise the `.NET` implementation. Request additional validation runs only when
-the existing checks leave a specific risk uncovered. Keep the candidate
-unchanged during a round; unreadable material or unfinished inspection is
-**incomplete**, not clean.
+the existing checks leave a specific risk uncovered. Unreadable material or
+unfinished inspection is **incomplete**, not clean.
 
 ## 3. Dispatch flat parallel reviewers
 
@@ -109,8 +131,10 @@ session across axes or rounds, and never let reviewers launch nested panels.
 
 Supply each reviewer with:
 
-- Its single assigned axis (`Standards` or `Spec`), pinned base/merge-base/candidate
-  SHAs, packet paths, and the coordinator-selected standards or Spec paths.
+- Its single assigned axis (`Standards` or `Spec`), pinned
+  fixed-point/merge-base/candidate SHAs, packet paths, and the
+  coordinator-selected standards paths (for `Standards`) or Spec and follow-up
+  pull request feedback paths (for `Spec` only, per Step 2).
 - The axis brief from `code-review/SKILL.md` and the
   [Reviewer instructions](#reviewer-instructions) below.
 
@@ -123,9 +147,14 @@ and never count a failed or incomplete session as clean.
 Include these rules in every reviewer sub-agent prompt (they are addressed
 directly to the reviewer):
 
-- **Read-only:** do not edit files, run builds, tests, or validation commands,
-  commit, publish, start other agents, or run a nested panel. Inspect only the
-  pinned packet, not a mutable worktree.
+- **Read-only with repository access:** inspect the pinned review packet, and
+  read any file in the clean pinned repository checkout directly (or inspect
+  pinned base revisions via read-only Git commands using the pinned `merge-base`
+  SHA—or the previous reviewed SHA on a fix round—when full base-file context
+  beyond the diff is needed) to verify surrounding context, linked
+  documentation, callers, and applicable standards. Do not edit files, run
+  builds, tests, or validation commands, commit, publish, start other agents, or
+  run a nested panel.
 - **Complete scope:** account for every changed and added file in the manifest;
   missing material or unfinished inspection is **incomplete**, not clean.
 - **Editorial size targets (both axes):** for authored Markdown, treat
@@ -168,6 +197,11 @@ defect:
 - **Optional improvements** are non-blocking; do not promote preferences or
   hypothetical risks into requirements.
 
+On follow-up commits addressing human pull request feedback, retain that
+feedback during adjudication so you can reconcile intentional human-requested
+standards exceptions with independent `Standards` findings and record the
+rationale in the ledger.
+
 If experimental evidence contradicts a requested rationale in a way that affects
 correctness or safety, explain the evidence and resolve the decision with the
 user before making that change.
@@ -181,8 +215,10 @@ requests, report findings without editing files.
 
 For each follow-up round:
 
-1. Capture the previous reviewed SHA, resolution diff, changed files, claimed
-   fixes, and adjudicated previous-round findings.
+1. Re-verify the clean pinned-checkout precondition for the new candidate SHA,
+   then capture the previous reviewed SHA, resolution diff, changed files,
+   claimed fixes, and adjudicated previous-round findings per Step 2's packet
+   and axis-isolation rules.
 2. Launch fresh parallel sessions (3 standard-cost models from different
    providers per affected axis in multi-provider harnesses, or `code-review` in
    single-provider harnesses) for every axis with unresolved findings or changed
