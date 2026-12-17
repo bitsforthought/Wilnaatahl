@@ -45,9 +45,10 @@ shared exploration notes, stack tips, and worktree paths) rather than repeating
 information available via pointers. Run **implementer subagents** in the
 background whenever multiple frontier tickets are ready for maximum concurrency,
 routing F# core/ECS/`scripts/*.fsx` to `fsharp-implementer`,
-TypeScript/React/Three.js/Vitest to `typescript-implementer`, and other work to
-direct coordinator execution. Start fresh subagents for distinct scopes or reuse
-a session when retained context helps.
+TypeScript/React/Three.js/Vitest to `typescript-implementer`, substantial
+documentation or writing work to `technical-writer`, and other work to direct
+coordinator execution. Start fresh subagents for distinct scopes or reuse a
+session when retained context helps.
 
 You own the stack integration checkout, `gh-stack` branches, isolated temporary
 ticket worktrees, validation, commits, `gauntlet-review`, publication, and a
