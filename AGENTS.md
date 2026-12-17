@@ -152,13 +152,25 @@ instead.
 
 ## Custom agents
 
-Delegate scoped implementation work to the repository's custom agents when
-separating implementation context from coordination:
+Delegate scoped implementation or writing work to the repository's custom agents
+when separating specialist context from coordination; handle small routine edits
+directly as coordinator:
 
 - **`fsharp-implementer`**: F# core, ECS, and `scripts/*.fsx` implementation
   requiring TDD and functional-first F#.
 - **`typescript-implementer`**: React, Three.js, and ECS wrapper implementation
   that preserves F# ownership of domain and layout logic.
+- **`technical-writer`**: Human- and agent-facing repository documentation
+  (including skills, agents, and instructions), commit messages, and GitHub
+  issue and pull request text. Keep code comments and source-embedded text (such
+  as docstrings, CLI help, and schema descriptions) with the code implementer;
+  verbatim user-supplied text and mechanically generated attribution or trailers
+  do not require delegation.
 
-See the [implementation lifecycle](docs/agents/implementation.md) for
-coordinator, implementer, and Git ownership boundaries.
+Respect user and harness model settings and delegation restrictions. If
+`technical-writer`'s preferred model is unavailable, notify the user and
+continue using `technical-writer` with another available model when possible, or
+author the text directly as coordinator. The coordinator retains responsibility
+for technical correctness, integration, and publication; see the
+[implementation lifecycle](docs/agents/implementation.md) for coordinator,
+implementer, and Git ownership boundaries.

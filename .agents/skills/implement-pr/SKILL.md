@@ -12,9 +12,9 @@ request targeting the delivery base.
 
 You are the coordinator. Read the
 [implementation lifecycle](../../../docs/agents/implementation.md) before
-starting. For single-PR work, you may implement the change yourself in this
-checkout instead of delegating to `fsharp-implementer` or
-`typescript-implementer`.
+starting. For single-PR work, you may make the change yourself in this checkout
+instead of delegating to `fsharp-implementer`, `typescript-implementer`, or
+`technical-writer`.
 
 ## 1. Prepare branch and scope
 
