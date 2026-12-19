@@ -3,22 +3,30 @@
 import { createWorld, type Entity, type World } from "koota";
 import {
   BoxGeometry,
+  Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  OrthographicCamera,
   PerspectiveCamera,
+  SphereGeometry,
+  type Camera,
 } from "three";
 import { afterEach, describe, expect, test } from "vitest";
 import { Hidden, LabelRef, MeshRef, PersonRef, Position } from "../../../src/ecs/traits";
 import { renderLabels } from "../../../src/ecs/labelRendering";
 import { syncRenderingContext } from "../../../src/ecs/renderingContext";
 import { fromKootaWorld } from "../../../src/ecs/koota/kootaWrapper";
-import { Person_get_Empty } from "../../../src/generated/Model";
+import { Person, Person_get_Empty, type NodeShape } from "../../../src/generated/Model";
 import { runSystems as runGeneratedSystems } from "../../../src/generated/Systems/Runner";
 import { spawnControls } from "../../../src/generated/EntityLifeCycle";
 
 const canvasWidth = 800;
 const canvasHeight = 600;
+const sphereWidthSegments = 16;
+const sphereHeightSegments = 16;
+const unitWorldScale = 1;
+const doubledWorldScale = 2;
 const verticalFieldOfViewDegrees = 55;
 const aspectRatio = 1;
 const rightAngleVerticalFieldOfViewDegrees = 90;
@@ -67,18 +75,30 @@ function readLabelTransform(label: HTMLElement): { x: number; y: number; scale: 
   return { x: Number(match[1]), y: Number(match[2]), scale: Number(match[3]) };
 }
 
+function createPerson(shape: NodeShape): Person {
+  const person = Person_get_Empty();
+  return new Person(
+    person.Id,
+    person.ColonialName,
+    person.Kinship,
+    person.BirthWilp,
+    shape,
+    person.BirthOrder,
+    person.DateOfBirth,
+    person.DateOfDeath,
+    person.DateOfBirthText,
+    person.DateOfDeathText
+  );
+}
+
 function spawnNode(world: World, mesh: Mesh, label?: HTMLElement): Entity {
-  const entity = world.spawn(PersonRef(Person_get_Empty()), MeshRef(mesh));
+  const shape = mesh.geometry instanceof SphereGeometry ? "sphere" : "cube";
+  const entity = world.spawn(PersonRef(createPerson(shape)), MeshRef(mesh));
   if (label) entity.add(LabelRef(label));
   return entity;
 }
 
-function renderLabelFrame(
-  world: World,
-  camera: PerspectiveCamera,
-  width: number,
-  height: number
-): void {
+function renderLabelFrame(world: World, camera: Camera, width: number, height: number): void {
   syncRenderingContext(world, camera, width, height);
   renderLabels(fromKootaWorld(world));
 }
@@ -89,6 +109,243 @@ describe("DOM label rendering", () => {
   afterEach(() => {
     world?.destroy();
     world = undefined;
+  });
+
+  test("places a sphere label below its projected outline", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    spawnNode(world, mesh, label);
+
+    renderLabelFrame(world, createPerspectiveCamera(), canvasWidth, canvasHeight);
+
+    const transform = readLabelTransform(label);
+    expect(transform.x).toBeCloseTo(canvasWidth / 2);
+    expect(transform.y).toBeCloseTo(369.23724357);
+    expect(transform.scale).toBeCloseTo(0.75);
+    expect(label.style.visibility).toBe("visible");
+  });
+
+  test("places an off-axis sphere label after orbiting and zooming", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    mesh.position.set(1, 2, 0);
+    spawnNode(world, mesh, label);
+    const camera = new PerspectiveCamera(
+      verticalFieldOfViewDegrees,
+      aspectRatio,
+      cameraNear,
+      cameraFar
+    );
+    camera.position.set(4, 3, 9);
+    camera.lookAt(0, 0, 0);
+    camera.zoom = doubledCameraZoom;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(readLabelTransform(label).y).toBeCloseTo(210.19001261);
+  });
+
+  test("honours a shifted perspective projection for a sphere label", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    mesh.position.set(1, 2, 0);
+    spawnNode(world, mesh, label);
+    const camera = new PerspectiveCamera(
+      verticalFieldOfViewDegrees,
+      aspectRatio,
+      cameraNear,
+      cameraFar
+    );
+    camera.position.set(4, 3, 9);
+    camera.lookAt(0, 0, 0);
+    camera.zoom = doubledCameraZoom;
+    camera.setViewOffset(1600, 1200, 0, 0, 800, 600);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(readLabelTransform(label).y).toBeCloseTo(412.38002521);
+  });
+
+  test("accounts for the rendered sphere's uniform world scale", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    mesh.scale.setScalar(doubledWorldScale);
+    spawnNode(world, mesh, label);
+
+    renderLabelFrame(world, createPerspectiveCamera(), canvasWidth, canvasHeight);
+
+    expect(readLabelTransform(label).y).toBeCloseTo(438.93073414);
+  });
+
+  test.each([
+    { name: "zero", scaleX: 0, scaleY: 0, scaleZ: 0 },
+    { name: "NaN", scaleX: Number.NaN, scaleY: 1, scaleZ: 1 },
+    { name: "infinite", scaleX: Number.POSITIVE_INFINITY, scaleY: 1, scaleZ: 1 },
+  ])(
+    "hides and recovers a sphere label with $name world scale without interrupting other labels",
+    ({ scaleX, scaleY, scaleZ }) => {
+      const currentWorld = createWorld();
+      world = currentWorld;
+      const sphereRadius = 1;
+      const sphereMesh = new Mesh(
+        new SphereGeometry(sphereRadius, sphereWidthSegments, sphereHeightSegments),
+        new MeshBasicMaterial()
+      );
+      const sphereLabel = createLabel(40, 20);
+      spawnNode(currentWorld, sphereMesh, sphereLabel);
+
+      const otherMesh = createMesh();
+      otherMesh.position.x = 1;
+      const otherLabel = createLabel(40, 20);
+      spawnNode(currentWorld, otherMesh, otherLabel);
+      const camera = createPerspectiveCamera();
+
+      renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight);
+      expect(sphereLabel.style.visibility).toBe("visible");
+      expect(otherLabel.style.visibility).toBe("visible");
+      const initialOtherTransform = readLabelTransform(otherLabel);
+
+      sphereMesh.scale.set(scaleX, scaleY, scaleZ);
+      otherMesh.position.x = 2;
+
+      expect(() => renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight)).not.toThrow();
+      expect(sphereLabel.style.visibility).toBe("hidden");
+      expect(otherLabel.style.visibility).toBe("visible");
+      expect(readLabelTransform(otherLabel).x).not.toBe(initialOtherTransform.x);
+
+      sphereMesh.scale.setScalar(unitWorldScale);
+      renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight);
+
+      expect(sphereLabel.style.visibility).toBe("visible");
+    }
+  );
+
+  test("rejects a non-uniformly scaled sphere instead of treating it as round", () => {
+    const currentWorld = createWorld();
+    world = currentWorld;
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    mesh.scale.set(unitWorldScale, doubledWorldScale, unitWorldScale);
+    spawnNode(currentWorld, mesh, label);
+
+    expect(() =>
+      renderLabelFrame(currentWorld, createPerspectiveCamera(), canvasWidth, canvasHeight)
+    ).toThrowError(
+      new Error("Cannot project a sphere label with non-uniform world scale or shear.")
+    );
+  });
+
+  test("rejects a sheared sphere even when its extracted scales are equal", () => {
+    const currentWorld = createWorld();
+    world = currentWorld;
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    const group = new Group();
+    group.scale.set(doubledWorldScale, unitWorldScale, unitWorldScale);
+    const equalScaleShearYRotation = Math.asin(1 / Math.sqrt(3));
+    const quarterTurnRadians = Math.PI / 4;
+    mesh.rotation.set(0, equalScaleShearYRotation, quarterTurnRadians);
+    group.add(mesh);
+    spawnNode(currentWorld, mesh, label);
+
+    expect(() =>
+      renderLabelFrame(currentWorld, createPerspectiveCamera(), canvasWidth, canvasHeight)
+    ).toThrowError(
+      new Error("Cannot project a sphere label with non-uniform world scale or shear.")
+    );
+  });
+
+  test("rejects a sphere label without spherical mesh geometry", () => {
+    const currentWorld = createWorld();
+    world = currentWorld;
+    currentWorld.spawn(
+      PersonRef(createPerson("sphere")),
+      MeshRef(createMesh()),
+      LabelRef(createLabel(40, 20))
+    );
+
+    expect(() =>
+      renderLabelFrame(currentWorld, createPerspectiveCamera(), canvasWidth, canvasHeight)
+    ).toThrowError(new Error("Cannot project a sphere label without spherical mesh geometry."));
+  });
+
+  test("rejects a sphere label without a perspective camera", () => {
+    const currentWorld = createWorld();
+    world = currentWorld;
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    spawnNode(currentWorld, mesh, createLabel(40, 20));
+    const camera = new OrthographicCamera(-5, 5, 5, -5, cameraNear, cameraFar);
+    camera.position.z = perspectiveCameraDistance;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    expect(() => renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight)).toThrowError(
+      new Error("Cannot project a sphere label without a perspective camera.")
+    );
+  });
+
+  test("hides a sphere label at the near plane and restores it when clear", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const radius = 1;
+    const mesh = new Mesh(
+      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
+      new MeshBasicMaterial()
+    );
+    spawnNode(world, mesh, label);
+    const camera = createPerspectiveCamera();
+    camera.near = 0.5;
+    camera.updateProjectionMatrix();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+    expect(label.style.visibility).toBe("visible");
+    const visibleTransform = label.style.transform;
+
+    camera.position.z = 1.5;
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+    expect(label.style.visibility).toBe("hidden");
+    expect(label.style.transform).toBe(visibleTransform);
+
+    camera.position.z = 1.6;
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+    expect(label.style.visibility).toBe("visible");
+    expect(readLabelTransform(label).y).toBeCloseTo(548.19223071);
   });
 
   test("applies the generated placement after reading the mounted label size", () => {
@@ -269,7 +526,7 @@ describe("DOM label rendering", () => {
       new MeshStandardMaterial()
     );
     const node = world.spawn(
-      PersonRef(Person_get_Empty()),
+      PersonRef(createPerson("cube")),
       MeshRef(mesh),
       Position({ x: 0, y: 0, z: 0 }),
       LabelRef(label)

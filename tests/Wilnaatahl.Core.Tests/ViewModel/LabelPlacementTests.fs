@@ -1,5 +1,6 @@
 module Wilnaatahl.Tests.ViewModel.LabelPlacementTests
 
+open global.System
 open Swensen.Unquote
 open Xunit
 open FsCheck
@@ -35,6 +36,68 @@ let touchingNearerBounds =
         }
     )
 
+let private sphereNodeBaseline: ProjectedNode = {
+    Bounds = {
+        Left = 300.0<cssPixel>
+        Right = 500.0<cssPixel>
+        Top = 100.0<cssPixel>
+        Bottom = 300.0<cssPixel>
+    }
+    ViewSpaceDepth = 5.0<worldUnit>
+    PixelsPerWorldUnit = 60.0<cssPixel / worldUnit>
+    LabelSize = Some { Width = 80.0<cssPixel>; Height = 20.0<cssPixel> }
+}
+
+let private sphereProjectionBaseline: SphereProjection = {
+    CentreY = 2.0<worldUnit>
+    Radius = 1.0<worldUnit>
+    NearPlane = 0.1<worldUnit>
+    FocalLength = 300.0<cssPixel>
+    PrincipalY = 300.0<cssPixel>
+}
+
+let invalidProjectionCases: TheoryData<ProjectedNode, SphereProjection> =
+    TheoryData<ProjectedNode, SphereProjection>(
+        struct ({
+                    sphereNodeBaseline with
+                        ViewSpaceDepth = Double.NaN * 1.0<worldUnit>
+                },
+                sphereProjectionBaseline),
+        struct ({
+                    sphereNodeBaseline with
+                        PixelsPerWorldUnit = Double.PositiveInfinity * 1.0<cssPixel / worldUnit>
+                },
+                sphereProjectionBaseline),
+        struct (sphereNodeBaseline,
+                {
+                    sphereProjectionBaseline with
+                        CentreY = Double.NaN * 1.0<worldUnit>
+                }),
+        struct (sphereNodeBaseline,
+                {
+                    sphereProjectionBaseline with
+                        Radius = Double.PositiveInfinity * 1.0<worldUnit>
+                }),
+        struct (sphereNodeBaseline,
+                {
+                    sphereProjectionBaseline with
+                        NearPlane = Double.NaN * 1.0<worldUnit>
+                }),
+        struct (sphereNodeBaseline,
+                {
+                    sphereProjectionBaseline with
+                        FocalLength = Double.PositiveInfinity * 1.0<cssPixel>
+                }),
+        struct (sphereNodeBaseline,
+                {
+                    sphereProjectionBaseline with
+                        PrincipalY = Double.NaN * 1.0<cssPixel>
+                }),
+        struct (sphereNodeBaseline, { sphereProjectionBaseline with Radius = 0.0<worldUnit> }),
+        struct (sphereNodeBaseline, { sphereProjectionBaseline with NearPlane = 0.0<worldUnit> }),
+        struct (sphereNodeBaseline, { sphereProjectionBaseline with FocalLength = 0.0<cssPixel> })
+    )
+
 [<Fact>]
 let ``place centres the label below the projected node`` () =
     let bounds: ProjectedNodeBounds = {
@@ -46,7 +109,7 @@ let ``place centres the label below the projected node`` () =
 
     let pixelsPerWorldUnit = 2.0
 
-    LabelPlacement.place bounds (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>)
+    (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>) |> LabelPlacement.place bounds
     =! { X = 200.0<cssPixel>; Y = 368.0<cssPixel>; Scale = 0.025 }
 
 [<Fact>]
@@ -62,7 +125,7 @@ let ``place keeps the label below a node whose bottom reaches the canvas edge`` 
     let scaleRoundingTolerance = 1e-12
 
     let actual =
-        LabelPlacement.place bounds (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>)
+        (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>) |> LabelPlacement.place bounds
 
     test
         <@
@@ -90,6 +153,74 @@ let ``layoutLabel returns measured placement and visibility for a front node`` (
            Placement = { X = 200.0<cssPixel>; Y = 368.0<cssPixel>; Scale = 0.025 }
            Visible = true
        }
+
+[<Fact>]
+let ``layoutSphereLabel places an off-axis label below the sphere outline`` () =
+    let actual =
+        sphereProjectionBaseline
+        |> LabelPlacement.layoutSphereLabel [| sphereNodeBaseline |] sphereNodeBaseline
+
+    let expectedY = 249.14378277661476<cssPixel>
+
+    test
+        <@
+            actual.IsSome
+            && actual.Value.Visible
+            && actual.Value.Placement.X = 400.0<cssPixel>
+            && abs (actual.Value.Placement.Y - expectedY) < 1e-10<cssPixel>
+            && actual.Value.Placement.Scale = 0.75
+        @>
+
+[<Fact>]
+let ``layoutSphereLabel hides a sphere touching the near plane`` () =
+    let node = { sphereNodeBaseline with ViewSpaceDepth = 1.5<worldUnit> }
+
+    let sphere = {
+        sphereProjectionBaseline with
+            CentreY = 0.0<worldUnit>
+            NearPlane = 0.5<worldUnit>
+    }
+
+    sphere |> LabelPlacement.layoutSphereLabel [| node |] node =! None
+
+[<Fact>]
+let ``layoutSphereLabel hides a label with a non-finite horizontal anchor`` () =
+    let node = {
+        sphereNodeBaseline with
+            Bounds.Left = Double.PositiveInfinity * 1.0<cssPixel>
+    }
+
+    sphereProjectionBaseline |> LabelPlacement.layoutSphereLabel [| node |] node
+    =! None
+
+[<Theory>]
+[<MemberData(nameof invalidProjectionCases)>]
+let ``layoutSphereLabel rejects invalid projection measurements`` (node: ProjectedNode) (sphere: SphereProjection) =
+    sphere |> LabelPlacement.layoutSphereLabel [| node |] node =! None
+
+[<Fact>]
+let ``layoutSphereLabel checks occlusion at the sphere label position`` () =
+    let nearer: ProjectedNode = {
+        Bounds = {
+            Left = 370.0<cssPixel>
+            Right = 430.0<cssPixel>
+            Top = 248.0<cssPixel>
+            Bottom = 255.0<cssPixel>
+        }
+        ViewSpaceDepth = 2.0<worldUnit>
+        PixelsPerWorldUnit = 60.0<cssPixel / worldUnit>
+        LabelSize = None
+    }
+
+    let projectedNodes = [| nearer; sphereNodeBaseline |]
+
+    sphereNodeBaseline |> LabelPlacement.layoutLabel projectedNodes |> _.Visible
+    =! true
+
+    sphereProjectionBaseline
+    |> LabelPlacement.layoutSphereLabel projectedNodes sphereNodeBaseline
+    |> Option.map _.Visible
+    =! Some false
 
 [<Fact>]
 let ``layoutLabel uses scaled label dimensions for overlap`` () =
@@ -220,7 +351,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Top = 0.0<cssPixel>
             Bottom = 40.0<cssPixel>
         }
-        ViewSpaceDepth = System.Double.PositiveInfinity * 1.0<worldUnit>
+        ViewSpaceDepth = Double.PositiveInfinity * 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
