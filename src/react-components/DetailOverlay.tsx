@@ -26,7 +26,7 @@ const overlayCardStyle: React.CSSProperties = {
   borderRadius: "8px",
   boxShadow: "0 2px 12px rgba(0, 0, 0, 0.4)",
   padding: "0.5em 0.9em 0.75em",
-  // The canvas and its drei node labels are isolated in a lower stacking context
+  // The canvas and its node labels are isolated in a lower stacking context
   // (see Visualizer), so any positive z-index keeps the card above the node text.
   zIndex: 100,
 };

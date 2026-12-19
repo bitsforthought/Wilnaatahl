@@ -8,13 +8,8 @@ import { Mesh } from "three";
 import { afterEach, describe, expect, test } from "vitest";
 import { CurrentMode, LabelRef, MeshRef, Selected } from "../../../src/ecs";
 import { useLabelRef, useMeshRef, useOverlayVisible } from "../../../src/ecs/customHooks";
+import { worldWrapper } from "../worldWrapper";
 import { movingMode, viewingMode } from "./appMode";
-
-function worldWrapper(world: World) {
-  return function WorldWrapper({ children }: { children?: React.ReactNode }) {
-    return createElement(WorldProvider, { world, children });
-  };
-}
 
 function MeshHost({ onMesh }: { onMesh: (mesh: Mesh) => void }, ref: React.ForwardedRef<Mesh>) {
   const mesh = useMemo(() => new Mesh(), []);

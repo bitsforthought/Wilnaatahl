@@ -119,9 +119,7 @@ export default function Visualizer({ graph, locale, onFileSelected }: Visualizer
       />
       <Toolbar />
       <div style={{ flex: 1, width: "100%", height: "100%", position: "relative" }}>
-        {/* Isolate the canvas (and the drei node labels that portal into it) in
-            its own stacking context so the detail overlay — a higher sibling
-            layer — always renders above the node text. */}
+        {/* Isolate the canvas and node labels so the detail overlay always renders above them. */}
         <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
           <Canvas
             camera={{ position: [0, 0, 8], fov: 50 }}

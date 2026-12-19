@@ -275,6 +275,16 @@ test("initial import renders every visible node label before interaction", async
   await waitForStableObserver(page);
   await importFixture(page, familyFixture);
 
+  await expect(page.getByText("Ben's title")).toBeVisible();
+  await expect(page.getByText("Cora's title")).toBeVisible();
+  await expect(page.getByText("Ada's title")).toBeVisible();
+  const benLabelLineCount = await page.getByText("Ben's title").evaluate((label) => {
+    const text = document.createRange();
+    text.selectNodeContents(label);
+    return Array.from(text.getClientRects()).filter((rect) => rect.width > 0).length;
+  });
+  expect(benLabelLineCount, "Ben's label preserves its rendered wrapping").toBe(4);
+
   const scene = await waitForMeasuredLabels(
     page,
     (await waitForStableObserver(page, { requireProjectedBounds: true })).nodes.map(
@@ -284,9 +294,6 @@ test("initial import renders every visible node label before interaction", async
   const snapshot = scene.snapshot;
   expect(snapshot.nodes.map((node) => node.personId).sort()).toEqual([101, 102, 103]);
   expectLabelsBelowNodes(scene);
-  await expect(page.getByText("Ada's title")).toBeVisible();
-  await expect(page.getByText("Ben's title")).toBeVisible();
-  await expect(page.getByText("Cora's title")).toBeVisible();
 
   await clickNode(page, 101);
   await expect(page.getByRole("dialog")).toBeVisible();
