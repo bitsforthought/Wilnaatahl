@@ -634,7 +634,7 @@ let ``enumerateHuwilpToRender emits a separate PartnerNode per marriage of an ou
 [<Fact>]
 let ``extractFamilies resolves each marriage to its own partner node`` () =
     // The outside spouse has a dedicated PartnerNode per marriage. extractFamilies must
-    // attach each Couple's spouse-bar to that marriage's partner node (not a shared one),
+    // attach each couple connector to its marriage's partner node (not a shared one),
     // while the member parent reuses its single MemberNode.
     let graph = createFamilyGraph multiMarriagePeople multiMarriageCouples []
     let wilpName = WilpName "MM"

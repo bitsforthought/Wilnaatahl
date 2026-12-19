@@ -138,7 +138,7 @@ let ganedaPdeekOnlyPerson = { Person.Empty with Id = PersonId 211; Kinship = Unk
 
 // ---- Multi-marriage fixture: one outside spouse married to two distinct members
 // of the same rendered Wilp ("MM"). The spouse must render as a separate node per
-// marriage, so the two spouse-bars attach to distinct nodes rather than crossing
+// marriage, so the two couple connectors attach to distinct nodes rather than crossing
 // at one shared node.
 
 /// A rendered Wilp ("MM") used only by the multi-marriage fixture.

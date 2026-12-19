@@ -158,7 +158,7 @@ answers are summarized here.
    "without children" buckets.
 
 6. **Visual treatment of childless Couples.** Same as procreative: the
-   "spouse bar" (two parallel parent-to-coparent lines) is rendered, and
+   couple connector (two parallel parent-to-coparent lines) is rendered, and
    nothing hangs below. No new glyph is introduced. This minimizes new
    ECS / React surface area and lets the absence of descendants speak for
    itself.
@@ -250,7 +250,7 @@ new `createFamilyGraph` signature with validation → renamed
 group sort → relaxed `Scene.attachParentsToDescendants` for empty
 descendants → conditional connector spawn in `Connectors.spawnAllConnectors`
 → updated `Initial` seed and `TestData` fixtures → portable ECS test for
-the spouse-bar-only spawn path.
+the couple-connector-only spawn path.
 
 ## Current state (relevant code)
 
@@ -328,7 +328,7 @@ answered.
 4. **Visual treatment.** A childless marriage has the two parallel
    parent-to-coparent lines but no bisecting elbow / branch / children. Do
    we render:
-   - exactly the same horizontal "spouse bar" with nothing hanging below
+   - exactly the same horizontal couple connector with nothing hanging below
      (cleanest), or
    - a distinct symbol (e.g. an open elbow) so the user can tell at a glance
      "married, no children", or
@@ -456,7 +456,7 @@ let createFamilyGraph
 - C2 makes "is this pair married?" a function of two sets, which is easy to
   get wrong at call sites.
 - Either variant duplicates the spouse-pair shape — every consumer that wants
-  to draw a "spouse bar" must union over both sets.
+  to draw a couple connector must union over both sets.
 
 ### Option D — Restructure input around marriages
 
@@ -481,7 +481,7 @@ procreative marriage.
 **Pros**
 
 - Single source of truth, and the data shape mirrors the visual: each
-  marriage _is_ a horizontal spouse bar with zero or more children below.
+  marriage _is_ a horizontal couple connector with zero or more children below.
 - Eliminates the awkward `Person * CoParentRelationship option` tuple where
   the parents are stored on the child.
 
@@ -560,8 +560,8 @@ pick_. Per-option footprints differ in size; per-system footprints don't.
 
 - **`spawnAllConnectors`** unconditionally builds the elbow / branch / child
   scaffolding. It has to branch on `family.Children` being empty:
-  - always spawn the hidden line + two parallel parent lines (the
-    "spouse bar"),
+  - always spawn the hidden line plus the couple connector (the two parallel
+    parent lines),
   - skip the bisecting node, branch elbow, branch line, child bounding box,
     and per-child elbows/lines when there are no children.
 - **`spawnTreeNode`** doesn't need to change — every Person is already
@@ -598,7 +598,7 @@ pick_. Per-option footprints differ in size; per-system footprints don't.
     childless co-parent at the specified slot and emits no child positions
     for that subtree.
   - New ECS test (in `tests/Wilnaatahl.ECS.Tests`) that
-    `spawnAllConnectors` produces the spouse-bar Lines but no Elbow /
+    `spawnAllConnectors` produces the couple-connector Lines but no Elbow /
     branch / child Lines for a childless `RenderedFamily`.
 - **Stable identity spec** (`specs/stable-tree-node-identity.md`) doesn't
   mention marriages directly but should be re-read once an option is
@@ -610,7 +610,7 @@ pick_. Per-option footprints differ in size; per-system footprints don't.
 - **React components** (`HuwilpGroup`, `TreeNodeMesh`, `LineMesh`,
   `ElbowSphereMesh`, `TreeScene`) read entities by trait
   (`PersonRef`, `Line`, `Elbow`, `Position`, `Selected`, `Hidden`, `Size`)
-  and require no changes. The new "spouse bar" lines will appear simply by
+  and require no changes. The new couple connector lines will appear simply by
   virtue of being spawned with the `Line` trait.
 - **Palette** (`Palette.fs`) is per-person; unaffected.
 
@@ -642,7 +642,8 @@ auditable; each is now resolved in the _Decision_ section above.
    union._
 4. Is a distinct visual glyph wanted, or just absence of descendants
    (question 4 above)?
-   _Resolved: absence of descendants only — same spouse bar as procreative._
+   _Resolved: absence of descendants only — same couple connector as
+   procreative._
 5. Are multiple childless marriages per person allowed?
    _Resolved: yes, no constraint._
 6. If a marriage and a co-parent record exist for the same pair, what
