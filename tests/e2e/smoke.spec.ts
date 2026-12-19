@@ -1,5 +1,26 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps the background and toolbar dark in either browser colour scheme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+
+  const background = page.locator("html");
+  const toolbarButtons = [
+    page.getByRole("button", { name: /^Open file/ }),
+    page.getByRole("button", { name: "Save", exact: true }),
+    page.getByRole("button", { name: "Move", exact: true }),
+  ];
+  for (const scheme of ["light", "dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(background).toHaveCSS("background-color", "rgb(36, 36, 36)");
+    for (const button of toolbarButtons) {
+      await expect(button).toBeVisible();
+      await expect(button).toHaveCSS("background-color", "rgb(26, 26, 26)");
+      await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
+    }
+  }
+});
+
 test("boots the sample visualization with WebGL and rendered labels", async ({ page }) => {
   await page.goto("/");
 
