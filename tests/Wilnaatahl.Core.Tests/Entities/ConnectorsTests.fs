@@ -50,10 +50,10 @@ type Tests() =
         elbowCount >=! 4
 
     [<Fact>]
-    member _.``spawnAllConnectors spawns spouse bar but no elbow or branch for a childless Couple``() =
+    member _.``spawnAllConnectors spawns couple connector but no elbow or branch for a childless Couple``() =
         // Self-contained scene: one Wilp parent + one outsider + one childless Couple.
-        // After spawnAllConnectors we expect exactly the spouse bar (1 hidden line +
-        // 2 parallel lines = 3 Line entities) and zero Elbow entities. Procreative
+        // After spawnAllConnectors we expect the couple connector (2 parallel lines),
+        // its hidden supporting line, and zero Elbow entities. Procreative
         // Couples are exercised by the other tests in this fixture.
         let testWilpName = WilpName "X"
 

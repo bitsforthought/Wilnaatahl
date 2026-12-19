@@ -78,8 +78,8 @@ let spawnAllConnectors familyGraph (world: IWorld) =
         bisectingEntityId |> addRelation Bisects bottomLineId
 
         // Steps 4-9 below build the elbow + branch + child scaffolding hanging beneath
-        // the spouse bar. They are all skipped for childless Couples — those render as
-        // just the spouse bar with nothing dangling below.
+        // the couple connector. They are all skipped for childless Couples — those render as
+        // just the couple connector with nothing dangling below.
         if not (List.isEmpty family.Children) then
             // 4. A Hidden Bounding Box that includes all child nodes.
             // The margins are chosen based on what looks good (see SceneConstants).

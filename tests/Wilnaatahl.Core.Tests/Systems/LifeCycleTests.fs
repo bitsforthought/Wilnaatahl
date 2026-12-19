@@ -88,7 +88,7 @@ type Tests() =
     [<Fact>]
     member _.``spawnScene renders an outside spouse married to two members as two distinct non-crossing nodes``() =
         // The rendered Wilp "MM" has two members, each married to the same outside spouse, who
-        // must render as a separate node per marriage so the spouse-bars don't cross at one node.
+        // must render as a separate node per marriage so the couple connectors don't cross at one node.
         let graph = createFamilyGraph multiMarriagePeople multiMarriageCouples []
         spawnScene world graph
         layoutNodes world graph
@@ -114,14 +114,14 @@ type Tests() =
         spousePositions.Length =! 2
         (spousePositions |> List.distinct).Length =! 2
 
-        // 3. Each marriage's spouse-bar joins the correct member to the correct per-marriage
-        // partner node. Both couples are childless, so each renders as exactly one hidden
-        // spouse-bar Line whose two endpoints snap (via SnapToX) to the couple's two nodes.
+        // 3. Each marriage's couple connector joins the correct member to the correct per-marriage
+        // partner node. Each childless Couple has exactly one hidden supporting Line whose
+        // two endpoints snap (via SnapToX) to the couple's two nodes.
         // Reconstructing the NodeKey of both endpoints pins the exact pairing, so a swap of
-        // the two bars' targets — itself a crossing — would fail this assertion.
+        // the two connectors' targets — itself a crossing — would fail this assertion.
         let nodeKeyOf entity = (entity |> get NodeKeyRef).Value
 
-        let barEndpointKeys =
+        let connectorEndpointKeys =
             world.Query(With Line, With Hidden)
             |> Seq.map (fun line ->
                 let firstEndpoint, secondEndpoint = line |> Line3.getEndpoints world
@@ -137,7 +137,7 @@ type Tests() =
         let spouseKey1 = PartnerNode(multiMarriageSpouse.Id, multiMarriageCouple1.Id)
         let spouseKey2 = PartnerNode(multiMarriageSpouse.Id, multiMarriageCouple2.Id)
 
-        barEndpointKeys
+        connectorEndpointKeys
         =! Set.ofList [ Set.ofList [ member1Key; spouseKey1 ]; Set.ofList [ member2Key; spouseKey2 ] ]
 
         // 4. Each per-marriage partner node carries the composed label, proving spawnScene
