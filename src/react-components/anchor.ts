@@ -1,4 +1,4 @@
-import { Box3, Camera, Object3D, Vector3 } from "three";
+import { Box3, Camera, Matrix4, Object3D, Vector3, Vector4 } from "three";
 import { ProjectedNodeBounds } from "../generated/ViewModel/LabelPlacement";
 
 /**
@@ -19,17 +19,14 @@ export type OverlayAnchor = {
 /**
  * Converts a point in normalized device coordinates (NDC) to canvas pixels.
  *
- * `Vector3.project(camera)` returns NDC: the camera's view volume squashed into a
- * cube spanning -1..1 on every axis, with the origin at the centre of the viewport.
- * Screen pixels instead run 0..width from the left and 0..height from the *top*.
- * So each axis is rescaled from -1..1 to 0..1 and multiplied by the canvas
- * dimension. The y term is negated first because NDC's y grows upward while the
- * screen's grows downward.
- *
- * See https://threejs.org/docs/#api/en/math/Vector3.project and
- * https://learnopengl.com/Getting-started/Coordinate-Systems for background.
+ * The horizontal and vertical NDC axes span -1..1. The y axis is flipped
+ * because canvas pixels grow downward from the top edge.
  */
-function ndcToScreen(v: Vector3, width: number, height: number): { x: number; y: number } {
+function ndcToScreen(
+  v: { x: number; y: number },
+  width: number,
+  height: number
+): { x: number; y: number } {
   // One over the -1..1 span, then a shift of half a unit to move the origin from the
   // centre to the edge. Equal by coincidence: the NDC span is twice the unit range.
   const NDC_TO_UNIT_SCALE = 0.5;
@@ -41,56 +38,132 @@ function ndcToScreen(v: Vector3, width: number, height: number): { x: number; y:
   };
 }
 
-function readProjectedNodeBounds(
-  object: Object3D,
-  camera: Camera,
-  canvasWidth: number,
-  canvasHeight: number
-): ProjectedNodeBounds {
+const boxEdges = [
+  [0, 1],
+  [0, 2],
+  [0, 4],
+  [1, 3],
+  [1, 5],
+  [2, 3],
+  [2, 6],
+  [3, 7],
+  [4, 5],
+  [4, 6],
+  [5, 7],
+  [6, 7],
+] as const;
+
+const nearNdcDepth = -1;
+const farNdcDepth = 1;
+
+type NodeProjection = {
+  bounds: ProjectedNodeBounds;
+  viewSpaceDepth: number;
+};
+
+function readBoxClipCorners(object: Object3D, camera: Camera): Vector4[] {
   const UPDATE_PARENTS = true;
   const UPDATE_CHILDREN = false;
   // Three.js names these positionally; the call reads as (updateParents, updateChildren).
   object.updateWorldMatrix(UPDATE_PARENTS, UPDATE_CHILDREN);
   camera.updateMatrixWorld();
   const box = new Box3().setFromObject(object);
-  // Project all eight corners of the node's world-space box and take the
-  // screen-space min/max, so the anchor's left/right/top/bottom are edge-correct
-  // regardless of how the camera was orbited before selection (projecting only
-  // box.min/box.max could swap or collapse the edges under rotation).
-  const corners = [
-    new Vector3(box.min.x, box.min.y, box.min.z),
-    new Vector3(box.min.x, box.min.y, box.max.z),
-    new Vector3(box.min.x, box.max.y, box.min.z),
-    new Vector3(box.min.x, box.max.y, box.max.z),
-    new Vector3(box.max.x, box.min.y, box.min.z),
-    new Vector3(box.max.x, box.min.y, box.max.z),
-    new Vector3(box.max.x, box.max.y, box.min.z),
-    new Vector3(box.max.x, box.max.y, box.max.z),
-  ];
+  if (box.isEmpty()) return [];
 
+  const worldToClip = new Matrix4().multiplyMatrices(
+    camera.projectionMatrix,
+    camera.matrixWorldInverse
+  );
+  const corners = [
+    new Vector4(box.min.x, box.min.y, box.min.z),
+    new Vector4(box.min.x, box.min.y, box.max.z),
+    new Vector4(box.min.x, box.max.y, box.min.z),
+    new Vector4(box.min.x, box.max.y, box.max.z),
+    new Vector4(box.max.x, box.min.y, box.min.z),
+    new Vector4(box.max.x, box.min.y, box.max.z),
+    new Vector4(box.max.x, box.max.y, box.min.z),
+    new Vector4(box.max.x, box.max.y, box.max.z),
+  ];
+  for (const corner of corners) corner.applyMatrix4(worldToClip);
+  return corners;
+}
+
+function addDepthPlaneIntersections(
+  corners: Vector4[],
+  planeNdcDepth: number,
+  clippedCorners: Vector4[]
+): void {
+  for (const [startIndex, endIndex] of boxEdges) {
+    const start = corners[startIndex];
+    const end = corners[endIndex];
+    const startDistance = start.z - planeNdcDepth * start.w;
+    const endDistance = end.z - planeNdcDepth * end.w;
+    const startBelowPlane = startDistance < 0;
+    const endBelowPlane = endDistance < 0;
+    if (startBelowPlane === endBelowPlane) continue;
+    const fraction = startDistance / (startDistance - endDistance);
+    clippedCorners.push(new Vector4().lerpVectors(start, end, fraction));
+  }
+}
+
+/** Clips to the WebGL depth range before division by w, which would reflect points behind the camera. */
+function clipBoxDepth(corners: Vector4[]): Vector4[] {
+  const clippedCorners: Vector4[] = [];
+  let beforeNearPlane = 0;
+  let beyondFarPlane = 0;
+  for (const corner of corners) {
+    const tooNear = corner.z < nearNdcDepth * corner.w;
+    const tooFar = corner.z > farNdcDepth * corner.w;
+    if (tooNear) beforeNearPlane++;
+    if (tooFar) beyondFarPlane++;
+    if (!tooNear && !tooFar) clippedCorners.push(corner);
+  }
+  if (beforeNearPlane === corners.length || beyondFarPlane === corners.length) return [];
+
+  // Clipping an edge can create an extremum that was not at a corner.
+  if (beforeNearPlane > 0) addDepthPlaneIntersections(corners, nearNdcDepth, clippedCorners);
+  if (beyondFarPlane > 0) addDepthPlaneIntersections(corners, farNdcDepth, clippedCorners);
+  return clippedCorners;
+}
+
+function projectCorners(
+  corners: Vector4[],
+  canvasWidth: number,
+  canvasHeight: number
+): ProjectedNodeBounds {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
 
-  for (const corner of corners) {
-    const screen = ndcToScreen(corner.project(camera), canvasWidth, canvasHeight);
-    minX = Math.min(minX, screen.x);
-    maxX = Math.max(maxX, screen.x);
-    minY = Math.min(minY, screen.y);
-    maxY = Math.max(maxY, screen.y);
+  for (const point of corners) {
+    const x = point.x / point.w;
+    const y = point.y / point.w;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
   }
 
-  return new ProjectedNodeBounds(minX, maxX, minY, maxY);
+  const topLeft = ndcToScreen({ x: minX, y: maxY }, canvasWidth, canvasHeight);
+  const bottomRight = ndcToScreen({ x: maxX, y: minY }, canvasWidth, canvasHeight);
+  return new ProjectedNodeBounds(topLeft.x, bottomRight.x, topLeft.y, bottomRight.y);
 }
 
-export function projectNodeBounds(
+/** Projects the depth-clipped node, or returns no projection if it is fully clipped. */
+export function projectNode(
   object: Object3D,
   camera: Camera,
   canvasWidth: number,
   canvasHeight: number
-): ProjectedNodeBounds {
-  return readProjectedNodeBounds(object, camera, canvasWidth, canvasHeight);
+): NodeProjection | undefined {
+  const corners = clipBoxDepth(readBoxClipCorners(object, camera));
+  if (corners.length === 0) return undefined;
+  const nearDepth = -new Vector3(0, 0, nearNdcDepth).applyMatrix4(camera.projectionMatrixInverse).z;
+  return {
+    bounds: projectCorners(corners, canvasWidth, canvasHeight),
+    viewSpaceDepth: Math.max(nearDepth, readRawViewSpaceDepth(object, camera)),
+  };
 }
 
 function readRawViewSpaceDepth(object: Object3D, camera: Camera): number {
@@ -101,19 +174,11 @@ function readRawViewSpaceDepth(object: Object3D, camera: Camera): number {
   return -viewSpaceCenter.z;
 }
 
-export function readViewSpaceDepth(object: Object3D, camera: Camera): number {
-  const viewSpaceDepth = readRawViewSpaceDepth(object, camera);
-  return viewSpaceDepth > 0 ? viewSpaceDepth : Number.POSITIVE_INFINITY;
-}
-
 export function readPixelsPerWorldUnit(
-  object: Object3D,
+  viewSpaceDepth: number,
   camera: Camera,
   canvasHeight: number
 ): number {
-  const signedViewDepth = readRawViewSpaceDepth(object, camera);
-  // Clamp at or behind the camera plane to a positive epsilon.
-  const viewSpaceDepth = Math.max(signedViewDepth, Number.EPSILON);
   // The projection maps normalized device coordinates (NDC) across a full span.
   // Three.js stores Matrix4 elements in column-major order; zero-based index 5
   // is the row 1/column 1 vertical perspective scale (zoom / tan(fov / 2)).
@@ -124,22 +189,13 @@ export function readPixelsPerWorldUnit(
   return (canvasHeight * verticalPerspectiveScale) / (fullNdcSpan * viewSpaceDepth);
 }
 
-/**
- * Projects every corner of an object's world-space bounding box into canvas
- * pixels. Taking extrema after projection keeps the screen-space bounds correct
- * when the object or camera is rotated.
- */
+/** Uses the full box to anchor a detail card to a node selected in the viewport. */
 export function projectAnchor(
   object: Object3D,
   camera: Camera,
   canvasWidth: number,
   canvasHeight: number
 ): OverlayAnchor {
-  const bounds = readProjectedNodeBounds(object, camera, canvasWidth, canvasHeight);
-
-  return {
-    bounds,
-    canvasWidth,
-    canvasHeight,
-  };
+  const bounds = projectCorners(readBoxClipCorners(object, camera), canvasWidth, canvasHeight);
+  return { bounds, canvasWidth, canvasHeight };
 }

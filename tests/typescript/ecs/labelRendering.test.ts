@@ -145,6 +145,106 @@ describe("DOM label rendering", () => {
     expect(targetLabel.style.visibility).toBe("hidden");
   });
 
+  test("restores a label on the first clear orbit frame when an offscreen node crosses the near plane", () => {
+    const currentWorld = createWorld();
+    world = currentWorld;
+    const targetLabel = createLabel(40, 20);
+    const target = createMesh();
+    const nearer = target.clone();
+    nearer.position.z = 3;
+    const aboveViewport = target.clone();
+    aboveViewport.position.set(9, 20, 0);
+    spawnNode(currentWorld, target, targetLabel);
+    spawnNode(currentWorld, nearer);
+    spawnNode(currentWorld, aboveViewport);
+
+    const camera = createPerspectiveCamera();
+    const orbitRadius = 8;
+    const clearAngle = Math.PI / 3;
+    const visibility = [-clearAngle, 0, clearAngle].map((angle) => {
+      camera.position.set(orbitRadius * Math.sin(angle), 0, orbitRadius * Math.cos(angle));
+      camera.lookAt(0, 0, 0);
+      renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight);
+      return targetLabel.style.visibility;
+    });
+
+    expect(visibility).toEqual(["visible", "hidden", "visible"]);
+  });
+
+  test.each([
+    { plane: "near", partialCentre: [0.5, 0, 4.75], fullyClippedZ: 6.5, labelX: 541, labelY: 368 },
+    {
+      plane: "far",
+      partialCentre: [0.9, 0.9, -2],
+      fullyClippedZ: -4.5,
+      labelX: 442.5,
+      labelY: 278,
+    },
+  ])(
+    "positions a label while its node crosses the $plane plane and hides it once fully clipped",
+    ({ partialCentre: [x, y, z], fullyClippedZ, labelX, labelY }) => {
+      world = createWorld();
+      const label = createLabel(40, 20);
+      const mesh = createMesh();
+      mesh.scale.set(0.2, 0.2, 1);
+      mesh.position.set(x, y, z);
+      spawnNode(world, mesh, label);
+      const camera = createPerspectiveCamera();
+      camera.near = 1;
+      camera.far = 7;
+      camera.updateProjectionMatrix();
+
+      renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+      expect(label.style.visibility).toBe("visible");
+      const transform = readLabelTransform(label);
+      expect(transform.x).toBeCloseTo(labelX);
+      expect(transform.y).toBeCloseTo(labelY);
+
+      mesh.position.z = fullyClippedZ;
+      renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+      expect(label.style.visibility).toBe("hidden");
+    }
+  );
+
+  test("limits a partially clipped node's label scale to its size at the near plane", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const mesh = createMesh();
+    mesh.position.z = 4.75;
+    spawnNode(world, mesh, label);
+    const camera = createPerspectiveCamera();
+    camera.near = 1;
+    camera.updateProjectionMatrix();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(readLabelTransform(label).scale).toBeCloseTo(3.75);
+  });
+
+  test("lets a partially clipped node occlude labels even when its centre is behind the camera", () => {
+    world = createWorld();
+    const label = createLabel(40, 20);
+    const nearer = createMesh();
+    nearer.scale.z = 1.5;
+    nearer.position.z = 5.25;
+    spawnNode(world, createMesh(), label);
+    spawnNode(world, nearer);
+    const camera = createPerspectiveCamera();
+    camera.near = 1;
+    camera.updateProjectionMatrix();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(label.style.visibility).toBe("hidden");
+
+    nearer.position.z = 6;
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(label.style.visibility).toBe("visible");
+  });
+
   test("rendering labels in one world does not affect another", () => {
     const firstWorld = createWorld();
     const secondWorld = createWorld();

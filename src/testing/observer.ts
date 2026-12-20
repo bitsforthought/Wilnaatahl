@@ -10,7 +10,7 @@ import {
   Position,
   Selected,
 } from "../ecs/traits";
-import { projectNodeBounds, readViewSpaceDepth } from "../react-components/anchor";
+import { projectNode } from "../react-components/anchor";
 
 export interface CssPoint {
   x: number;
@@ -154,13 +154,14 @@ function readNode(entity: Entity, camera: Camera, canvas: CanvasRect): ObserverN
   const renderedPosition = mesh.getWorldPosition(new Vector3());
   const renderedQuaternion = mesh.getWorldQuaternion(new Quaternion());
   const renderedScale = mesh.getWorldScale(new Vector3());
-  const rawProjectedBounds = projectNodeBounds(mesh, camera, canvas.width, canvas.height);
-  const projectedBounds = Object.values(rawProjectedBounds).every(Number.isFinite)
+  const projection = projectNode(mesh, camera, canvas.width, canvas.height);
+  const bounds = projection?.bounds;
+  const projectedBounds = bounds
     ? {
-        left: rawProjectedBounds.Left,
-        right: rawProjectedBounds.Right,
-        top: rawProjectedBounds.Top,
-        bottom: rawProjectedBounds.Bottom,
+        left: bounds.Left,
+        right: bounds.Right,
+        top: bounds.Top,
+        bottom: bounds.Bottom,
       }
     : null;
 
@@ -175,7 +176,7 @@ function readNode(entity: Entity, camera: Camera, canvas: CanvasRect): ObserverN
       w: renderedQuaternion.w,
     },
     renderedScale: copyVector(renderedScale),
-    viewSpaceDepth: readViewSpaceDepth(mesh, camera),
+    viewSpaceDepth: projection?.viewSpaceDepth ?? Infinity,
     cssPosition: projectWorldToCss(renderedPosition, camera, canvas),
     projectedBounds,
   };
