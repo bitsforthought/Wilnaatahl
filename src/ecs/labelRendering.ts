@@ -85,6 +85,7 @@ function readProjectedNode(
   return new ProjectedNode(
     projection.bounds,
     projection.viewSpaceDepth,
+    projection.occlusionDepth,
     readPixelsPerWorldUnit(projection.viewSpaceDepth, camera, dimensions.Height),
     readLabelSize(element)
   );

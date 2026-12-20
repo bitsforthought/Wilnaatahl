@@ -44,6 +44,7 @@ let private sphereNodeBaseline: ProjectedNode = {
         Bottom = 300.0<cssPixel>
     }
     ViewSpaceDepth = 5.0<worldUnit>
+    OcclusionDepth = 5.0<worldUnit>
     PixelsPerWorldUnit = 60.0<cssPixel / worldUnit>
     LabelSize = Some { Width = 80.0<cssPixel>; Height = 20.0<cssPixel> }
 }
@@ -61,6 +62,7 @@ let invalidProjectionCases: TheoryData<ProjectedNode, SphereProjection> =
         struct ({
                     sphereNodeBaseline with
                         ViewSpaceDepth = Double.NaN * 1.0<worldUnit>
+                        OcclusionDepth = Double.NaN * 1.0<worldUnit>
                 },
                 sphereProjectionBaseline),
         struct ({
@@ -144,6 +146,7 @@ let ``layoutLabel returns measured placement and visibility for a front node`` (
             Bottom = 360.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 80.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -173,7 +176,11 @@ let ``layoutSphereLabel places an off-axis label below the sphere outline`` () =
 
 [<Fact>]
 let ``layoutSphereLabel hides a sphere touching the near plane`` () =
-    let node = { sphereNodeBaseline with ViewSpaceDepth = 1.5<worldUnit> }
+    let node = {
+        sphereNodeBaseline with
+            ViewSpaceDepth = 1.5<worldUnit>
+            OcclusionDepth = 1.5<worldUnit>
+    }
 
     let sphere = {
         sphereProjectionBaseline with
@@ -208,6 +215,7 @@ let ``layoutSphereLabel checks occlusion at the sphere label position`` () =
             Bottom = 255.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 60.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -232,6 +240,7 @@ let ``layoutLabel uses scaled label dimensions for overlap`` () =
             Bottom = 100.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -244,6 +253,7 @@ let ``layoutLabel uses scaled label dimensions for overlap`` () =
             Bottom = 80.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 400.0<cssPixel>; Height = 100.0<cssPixel> }
     }
@@ -264,6 +274,7 @@ let ``layoutLabel applies the nearer-node centre rule`` () =
             Bottom = 270.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 80.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -276,6 +287,7 @@ let ``layoutLabel applies the nearer-node centre rule`` () =
             Bottom = 268.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 80.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -296,6 +308,7 @@ let ``layoutLabel lets an unmeasured node occlude a measured label`` () =
             Bottom = 200.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -308,6 +321,7 @@ let ``layoutLabel lets an unmeasured node occlude a measured label`` () =
             Bottom = 250.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -328,6 +342,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -340,6 +355,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 0.0<worldUnit>
+        OcclusionDepth = 0.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -352,6 +368,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = Double.PositiveInfinity * 1.0<worldUnit>
+        OcclusionDepth = Double.PositiveInfinity * 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -364,6 +381,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -376,6 +394,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 0.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -388,6 +407,7 @@ let ``layoutLabel hides unmeasured and non-front labels`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = 1.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 0.0<cssPixel> }
     }
@@ -406,6 +426,7 @@ let ``layoutLabel hides a measured label when projection scale is zero`` () =
             Bottom = 40.0<cssPixel>
         }
         ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = 1.0<worldUnit>
         PixelsPerWorldUnit = 0.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -426,6 +447,7 @@ let ``layoutLabel derives a visible layout from an empty projected-node snapshot
             Bottom = 360.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 80.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -446,6 +468,7 @@ let ``layoutLabel applies a new measurement on the next frame`` () =
             Bottom = 90.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -460,6 +483,7 @@ let ``layoutLabel applies a new measurement on the next frame`` () =
     let smallTarget: ProjectedNode = {
         Bounds = targetBounds
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -467,6 +491,7 @@ let ``layoutLabel applies a new measurement on the next frame`` () =
     let largeTarget: ProjectedNode = {
         Bounds = targetBounds
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 400.0<cssPixel>; Height = 100.0<cssPixel> }
     }
@@ -487,6 +512,7 @@ let ``layoutLabel does not hide a label when node depths are equal`` () =
             Bottom = 200.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -499,6 +525,7 @@ let ``layoutLabel does not hide a label when node depths are equal`` () =
             Bottom = 250.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -507,6 +534,33 @@ let ``layoutLabel does not hide a label when node depths are equal`` () =
     |> LabelPlacement.layoutLabel [| nearer; equalDepthNode |]
     |> _.Visible
     =! true
+
+[<Fact>]
+let ``layoutLabel occludes by raw depth when projected depths are clamped equally`` () =
+    let bounds = {
+        Left = 100.0<cssPixel>
+        Right = 200.0<cssPixel>
+        Top = 100.0<cssPixel>
+        Bottom = 200.0<cssPixel>
+    }
+
+    let nearer: ProjectedNode = {
+        Bounds = bounds
+        ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = -0.3<worldUnit>
+        PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
+        LabelSize = None
+    }
+
+    let target: ProjectedNode = {
+        Bounds = bounds
+        ViewSpaceDepth = 1.0<worldUnit>
+        OcclusionDepth = -0.1<worldUnit>
+        PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
+        LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
+    }
+
+    target |> LabelPlacement.layoutLabel [ nearer; target ] |> _.Visible =! false
 
 [<Theory>]
 [<MemberData(nameof touchingNearerBounds)>]
@@ -521,6 +575,7 @@ let ``layoutLabel keeps a label visible when its rectangle only touches a nearer
             Bottom = 20.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 80.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -528,6 +583,7 @@ let ``layoutLabel keeps a label visible when its rectangle only touches a nearer
     let nearer: ProjectedNode = {
         Bounds = nearerBounds
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 80.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -548,6 +604,7 @@ let ``layoutLabel does not let a farther node hide a nearer label`` () =
             Bottom = 200.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
     }
@@ -560,6 +617,7 @@ let ``layoutLabel does not let a farther node hide a nearer label`` () =
             Bottom = 250.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -576,6 +634,7 @@ let ``layoutLabel makes a label visible again when the nearer node no longer ove
             Bottom = 180.0<cssPixel>
         }
         ViewSpaceDepth = 4.0<worldUnit>
+        OcclusionDepth = 4.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = Some { Width = 4000.0<cssPixel>; Height = 100.0<cssPixel> }
     }
@@ -588,6 +647,7 @@ let ``layoutLabel makes a label visible again when the nearer node no longer ove
             Bottom = 200.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -602,6 +662,7 @@ let ``layoutLabel makes a label visible again when the nearer node no longer ove
             Bottom = 380.0<cssPixel>
         }
         ViewSpaceDepth = 2.0<worldUnit>
+        OcclusionDepth = 2.0<worldUnit>
         PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
         LabelSize = None
     }
@@ -627,6 +688,7 @@ let ``layoutLabel lets a nearer node hide a farther label`` () =
                 Bottom = 200.0<cssPixel>
             }
             ViewSpaceDepth = nearerDepth * 1.0<worldUnit>
+            OcclusionDepth = nearerDepth * 1.0<worldUnit>
             PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
             LabelSize = None
         }
@@ -639,6 +701,7 @@ let ``layoutLabel lets a nearer node hide a farther label`` () =
                 Bottom = 250.0<cssPixel>
             }
             ViewSpaceDepth = fartherDepth * 1.0<worldUnit>
+            OcclusionDepth = fartherDepth * 1.0<worldUnit>
             PixelsPerWorldUnit = 2.0<cssPixel / worldUnit>
             LabelSize = Some { Width = 20.0<cssPixel>; Height = 20.0<cssPixel> }
         }

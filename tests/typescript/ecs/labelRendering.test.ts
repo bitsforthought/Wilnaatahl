@@ -520,6 +520,26 @@ describe("DOM label rendering", () => {
     expect(label.style.visibility).toBe("visible");
   });
 
+  test("lets the nearer of two near-clipped nodes occlude a farther label", () => {
+    world = createWorld();
+    const label = createLabel(measuredLabelWidthPixels, measuredLabelHeightPixels);
+    const target = createMesh();
+    const nearer = createMesh();
+    target.scale.z = clippingTestNodeDepthScale;
+    nearer.scale.z = clippingTestNodeDepthScale;
+    target.position.z = 5.1;
+    nearer.position.z = 5.3;
+    spawnNode(world, target, label);
+    spawnNode(world, nearer);
+    const camera = createPerspectiveCamera();
+    camera.near = clippingTestNearPlaneDepth;
+    camera.updateProjectionMatrix();
+
+    renderLabelFrame(world, camera, canvasWidth, canvasHeight);
+
+    expect(label.style.visibility).toBe("hidden");
+  });
+
   test("rendering labels in one world does not affect another", () => {
     const firstWorld = createWorld();
     const secondWorld = createWorld();

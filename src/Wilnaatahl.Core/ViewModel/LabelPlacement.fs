@@ -30,6 +30,7 @@ type LabelSize = { Width: float<cssPixel>; Height: float<cssPixel> }
 type ProjectedNode = {
     Bounds: ProjectedNodeBounds
     ViewSpaceDepth: float<worldUnit>
+    OcclusionDepth: float<worldUnit>
     PixelsPerWorldUnit: float<cssPixel / worldUnit>
     LabelSize: LabelSize option
 }
@@ -126,7 +127,7 @@ module LabelPlacement =
         let hiddenByNearerNode =
             projectedNodes
             |> Seq.exists (fun nearerNode ->
-                nearerNode.ViewSpaceDepth < node.ViewSpaceDepth
+                nearerNode.OcclusionDepth < node.OcclusionDepth
                 && (measuredLabelRect
                     |> Option.exists (fun labelRect -> rectanglesOverlap labelRect nearerNode.Bounds)
                     || node.Bounds |> centreIsInside nearerNode.Bounds))
