@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BoxGeometry, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera } from "three";
 import {
   projectAnchor,
+  projectNode,
   readPixelsPerWorldUnit,
-  readViewSpaceDepth,
 } from "../../../src/react-components/anchor";
 
 const CAMERA_LEFT = -5;
@@ -124,11 +124,12 @@ describe("projectAnchor", () => {
     const canvasHeightPixels = 600;
     const expectedPixelsPerWorldUnit = 115.25892761826996;
 
-    expect(readViewSpaceDepth(mesh, camera)).toBeCloseTo(expectedViewSpaceDepth);
-    expect(readPixelsPerWorldUnit(mesh, camera, canvasHeightPixels)).toBeCloseTo(
-      expectedPixelsPerWorldUnit,
-      8
-    );
+    const projection = projectNode(mesh, camera, 600, canvasHeightPixels);
+    if (!projection) throw new Error("Expected an in-view projection.");
+    expect(projection.viewSpaceDepth).toBeCloseTo(expectedViewSpaceDepth);
+    expect(
+      readPixelsPerWorldUnit(projection.viewSpaceDepth, camera, canvasHeightPixels)
+    ).toBeCloseTo(expectedPixelsPerWorldUnit, 8);
   });
 
   it("does not treat geometry behind the camera as an occluder", () => {
@@ -144,30 +145,6 @@ describe("projectAnchor", () => {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
-    expect(readViewSpaceDepth(mesh, camera)).toBe(Infinity);
-  });
-
-  it("clamps perspective pixel scale at and behind the camera plane", () => {
-    const camera = new PerspectiveCamera(
-      CAMERA_VERTICAL_FIELD_OF_VIEW,
-      CAMERA_ASPECT_RATIO,
-      CAMERA_NEAR,
-      CAMERA_FAR
-    );
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    const atCameraPlane = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
-    const justInFrontOfCameraPlane = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
-    justInFrontOfCameraPlane.position.z = -Number.EPSILON;
-    const behindCameraPlane = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
-    behindCameraPlane.position.z = 1;
-
-    const atCameraPlaneScale = readPixelsPerWorldUnit(atCameraPlane, camera, 600);
-    const justInFrontScale = readPixelsPerWorldUnit(justInFrontOfCameraPlane, camera, 600);
-    const behindCameraScale = readPixelsPerWorldUnit(behindCameraPlane, camera, 600);
-
-    expect(Number.isFinite(atCameraPlaneScale)).toBe(true);
-    expect(atCameraPlaneScale).toBe(justInFrontScale);
-    expect(atCameraPlaneScale).toBe(behindCameraScale);
+    expect(projectNode(mesh, camera, 600, 600)).toBeUndefined();
   });
 });

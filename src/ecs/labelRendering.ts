@@ -6,11 +6,7 @@ import {
   LabelSize,
   ProjectedNode,
 } from "../generated/ViewModel/LabelPlacement";
-import {
-  projectNodeBounds,
-  readPixelsPerWorldUnit,
-  readViewSpaceDepth,
-} from "../react-components/anchor";
+import { projectNode, readPixelsPerWorldUnit } from "../react-components/anchor";
 import { IWorld, toKootaWorld } from "./koota/kootaWrapper";
 import {
   CameraRef,
@@ -29,6 +25,7 @@ type RenderingContext = {
 
 type LabelRenderingFrame = RenderingContext & {
   projectedNodes: ProjectedNode[];
+  projectedNodesByIndex: (ProjectedNode | undefined)[];
 };
 
 function readRenderingContext(world: World): RenderingContext {
@@ -61,11 +58,13 @@ function readProjectedNode(
   element: HTMLElement | null | undefined,
   camera: Camera,
   dimensions: CanvasDimensions
-): ProjectedNode {
+): ProjectedNode | undefined {
+  const projection = projectNode(mesh, camera, dimensions.Width, dimensions.Height);
+  if (!projection) return undefined;
   return new ProjectedNode(
-    projectNodeBounds(mesh, camera, dimensions.Width, dimensions.Height),
-    readViewSpaceDepth(mesh, camera),
-    readPixelsPerWorldUnit(mesh, camera, dimensions.Height),
+    projection.bounds,
+    projection.viewSpaceDepth,
+    readPixelsPerWorldUnit(projection.viewSpaceDepth, camera, dimensions.Height),
     readLabelSize(element)
   );
 }
@@ -89,12 +88,16 @@ function readProjectedNodeForQuery(
   entity: Entity,
   index: number
 ): void {
-  frame.projectedNodes[index] = readProjectedNode(
+  const projectedNode = readProjectedNode(
     mesh,
     entity.get(LabelRef),
     frame.camera,
     frame.dimensions
   );
+  if (projectedNode) {
+    frame.projectedNodes.push(projectedNode);
+    frame.projectedNodesByIndex[index] = projectedNode;
+  }
 }
 
 function layoutLabelForQuery(
@@ -106,7 +109,11 @@ function layoutLabelForQuery(
   const element = entity.get(LabelRef);
   if (!element) return;
 
-  const projectedNode = frame.projectedNodes[index];
+  const projectedNode = frame.projectedNodesByIndex[index];
+  if (!projectedNode) {
+    element.style.visibility = "hidden";
+    return;
+  }
   const layout = LabelPlacementModule_layoutLabel(frame.projectedNodes, projectedNode);
   applyLabelLayout(element, layout);
 }
@@ -122,6 +129,7 @@ export function renderLabels(world: IWorld): IWorld {
   const frame: LabelRenderingFrame = {
     ...readRenderingContext(kootaWorld),
     projectedNodes: [],
+    projectedNodesByIndex: [],
   };
   query.select(MeshRef).readEach(readProjectedNodeForQuery.bind(undefined, frame));
   query.readEach(layoutLabelForQuery.bind(undefined, frame));
