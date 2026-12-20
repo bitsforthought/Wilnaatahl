@@ -16,11 +16,7 @@ import {
   SphereProjection,
 } from "../generated/ViewModel/LabelPlacement";
 import { unwrap } from "../generated/fable-library/Option";
-import {
-  projectNodeBounds,
-  readPixelsPerWorldUnit,
-  readViewSpaceDepth,
-} from "../react-components/anchor";
+import { projectNode, readPixelsPerWorldUnit } from "../react-components/anchor";
 import { IWorld, toKootaWorld } from "./koota/kootaWrapper";
 import {
   CameraRef,
@@ -38,7 +34,7 @@ type RenderingContext = {
 };
 
 type LabelRenderingFrame = RenderingContext & {
-  projectedNodes: ProjectedNode[];
+  projectedNodes: Map<Entity, ProjectedNode>;
 };
 
 const worldMatrixIndices = {
@@ -83,11 +79,13 @@ function readProjectedNode(
   element: HTMLElement | null | undefined,
   camera: Camera,
   dimensions: CanvasDimensions
-): ProjectedNode {
+): ProjectedNode | undefined {
+  const projection = projectNode(mesh, camera, dimensions.Width, dimensions.Height);
+  if (!projection) return undefined;
   return new ProjectedNode(
-    projectNodeBounds(mesh, camera, dimensions.Width, dimensions.Height),
-    readViewSpaceDepth(mesh, camera),
-    readPixelsPerWorldUnit(mesh, camera, dimensions.Height),
+    projection.bounds,
+    projection.viewSpaceDepth,
+    readPixelsPerWorldUnit(projection.viewSpaceDepth, camera, dimensions.Height),
     readLabelSize(element)
   );
 }
@@ -177,27 +175,28 @@ function hideStaleLabel([element]: [HTMLElement | null | undefined], entity: Ent
 function readProjectedNodeForQuery(
   frame: LabelRenderingFrame,
   [mesh]: [Object3D],
-  entity: Entity,
-  index: number
+  entity: Entity
 ): void {
-  frame.projectedNodes[index] = readProjectedNode(
+  const projectedNode = readProjectedNode(
     mesh,
     entity.get(LabelRef),
     frame.camera,
     frame.dimensions
   );
+  if (projectedNode) {
+    frame.projectedNodes.set(entity, projectedNode);
+  }
 }
 
-function layoutLabelForQuery(
-  frame: LabelRenderingFrame,
-  _state: unknown[],
-  entity: Entity,
-  index: number
-): void {
+function layoutLabelForQuery(frame: LabelRenderingFrame, _state: unknown[], entity: Entity): void {
   const element = entity.get(LabelRef);
   if (!element) return;
 
-  const projectedNode = frame.projectedNodes[index];
+  const projectedNode = frame.projectedNodes.get(entity);
+  if (!projectedNode) {
+    element.style.visibility = "hidden";
+    return;
+  }
   const person = entity.get(PersonRef)!;
   const mesh = entity.get(MeshRef)!;
   let layout: LabelLayout | undefined;
@@ -208,10 +207,14 @@ function layoutLabelForQuery(
       return;
     }
     layout = unwrap(
-      LabelPlacementModule_layoutSphereLabel(frame.projectedNodes, projectedNode, sphereProjection)
+      LabelPlacementModule_layoutSphereLabel(
+        frame.projectedNodes.values(),
+        projectedNode,
+        sphereProjection
+      )
     );
   } else {
-    layout = LabelPlacementModule_layoutLabel(frame.projectedNodes, projectedNode);
+    layout = LabelPlacementModule_layoutLabel(frame.projectedNodes.values(), projectedNode);
   }
   if (!layout) {
     element.style.visibility = "hidden";
@@ -230,7 +233,7 @@ export function renderLabels(world: IWorld): IWorld {
 
   const frame: LabelRenderingFrame = {
     ...readRenderingContext(kootaWorld),
-    projectedNodes: [],
+    projectedNodes: new Map(),
   };
   query.select(MeshRef).readEach(readProjectedNodeForQuery.bind(undefined, frame));
   query.readEach(layoutLabelForQuery.bind(undefined, frame));

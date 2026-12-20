@@ -115,7 +115,7 @@ module LabelPlacement =
         not (Double.IsNaN value || Double.IsInfinity value)
 
     let private layoutAt
-        (projectedNodes: ProjectedNode array)
+        (projectedNodes: ProjectedNode seq)
         (node: ProjectedNode)
         (placement: LabelPlacement)
         : LabelLayout =
@@ -125,7 +125,7 @@ module LabelPlacement =
         // with 200+ nodes before considering a different algorithm.
         let hiddenByNearerNode =
             projectedNodes
-            |> Array.exists (fun nearerNode ->
+            |> Seq.exists (fun nearerNode ->
                 nearerNode.ViewSpaceDepth < node.ViewSpaceDepth
                 && (measuredLabelRect
                     |> Option.exists (fun labelRect -> rectanglesOverlap labelRect nearerNode.Bounds)
@@ -140,13 +140,13 @@ module LabelPlacement =
         }
 
     /// Derives one label layout from the frame's projected-node snapshot.
-    let layoutLabel (projectedNodes: ProjectedNode array) (node: ProjectedNode) : LabelLayout =
+    let layoutLabel (projectedNodes: ProjectedNode seq) (node: ProjectedNode) : LabelLayout =
         let placement = node.PixelsPerWorldUnit |> place node.Bounds
         placement |> layoutAt projectedNodes node
 
     /// Returns no layout when the sphere intersects the near plane or cannot be projected.
     let layoutSphereLabel
-        (projectedNodes: ProjectedNode array)
+        (projectedNodes: ProjectedNode seq)
         (node: ProjectedNode)
         (sphere: SphereProjection)
         : LabelLayout option =
