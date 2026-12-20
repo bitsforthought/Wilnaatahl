@@ -24,8 +24,7 @@ type RenderingContext = {
 };
 
 type LabelRenderingFrame = RenderingContext & {
-  projectedNodes: ProjectedNode[];
-  projectedNodesByIndex: (ProjectedNode | undefined)[];
+  projectedNodes: Map<Entity, ProjectedNode>;
 };
 
 function readRenderingContext(world: World): RenderingContext {
@@ -85,8 +84,7 @@ function hideStaleLabel([element]: [HTMLElement | null | undefined], entity: Ent
 function readProjectedNodeForQuery(
   frame: LabelRenderingFrame,
   [mesh]: [Object3D],
-  entity: Entity,
-  index: number
+  entity: Entity
 ): void {
   const projectedNode = readProjectedNode(
     mesh,
@@ -95,26 +93,20 @@ function readProjectedNodeForQuery(
     frame.dimensions
   );
   if (projectedNode) {
-    frame.projectedNodes.push(projectedNode);
-    frame.projectedNodesByIndex[index] = projectedNode;
+    frame.projectedNodes.set(entity, projectedNode);
   }
 }
 
-function layoutLabelForQuery(
-  frame: LabelRenderingFrame,
-  _state: unknown[],
-  entity: Entity,
-  index: number
-): void {
+function layoutLabelForQuery(frame: LabelRenderingFrame, _state: unknown[], entity: Entity): void {
   const element = entity.get(LabelRef);
   if (!element) return;
 
-  const projectedNode = frame.projectedNodesByIndex[index];
+  const projectedNode = frame.projectedNodes.get(entity);
   if (!projectedNode) {
     element.style.visibility = "hidden";
     return;
   }
-  const layout = LabelPlacementModule_layoutLabel(frame.projectedNodes, projectedNode);
+  const layout = LabelPlacementModule_layoutLabel(frame.projectedNodes.values(), projectedNode);
   applyLabelLayout(element, layout);
 }
 
@@ -128,8 +120,7 @@ export function renderLabels(world: IWorld): IWorld {
 
   const frame: LabelRenderingFrame = {
     ...readRenderingContext(kootaWorld),
-    projectedNodes: [],
-    projectedNodesByIndex: [],
+    projectedNodes: new Map(),
   };
   query.select(MeshRef).readEach(readProjectedNodeForQuery.bind(undefined, frame));
   query.readEach(layoutLabelForQuery.bind(undefined, frame));
