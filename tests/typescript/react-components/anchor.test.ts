@@ -121,10 +121,11 @@ describe("projectAnchor", () => {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
+    const canvasWidthPixels = 600;
     const canvasHeightPixels = 600;
     const expectedPixelsPerWorldUnit = 115.25892761826996;
 
-    const projection = projectNode(mesh, camera, 600, canvasHeightPixels);
+    const projection = projectNode(mesh, camera, canvasWidthPixels, canvasHeightPixels);
     if (!projection) throw new Error("Expected an in-view projection.");
     expect(projection.viewSpaceDepth).toBeCloseTo(expectedViewSpaceDepth);
     expect(
@@ -133,18 +134,25 @@ describe("projectAnchor", () => {
   });
 
   it("does not treat geometry behind the camera as an occluder", () => {
-    const mesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
-    mesh.position.z = 6;
+    const nodeSideLength = 1;
+    const cameraZ = 5;
+    const nodeZBehindCamera = 6;
+    const canvasSizePixels = 600;
+    const mesh = new Mesh(
+      new BoxGeometry(nodeSideLength, nodeSideLength, nodeSideLength),
+      new MeshBasicMaterial()
+    );
+    mesh.position.z = nodeZBehindCamera;
     const camera = new PerspectiveCamera(
       CAMERA_VERTICAL_FIELD_OF_VIEW,
       CAMERA_ASPECT_RATIO,
       CAMERA_NEAR,
       CAMERA_FAR
     );
-    camera.position.z = 5;
+    camera.position.z = cameraZ;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
-    expect(projectNode(mesh, camera, 600, 600)).toBeUndefined();
+    expect(projectNode(mesh, camera, canvasSizePixels, canvasSizePixels)).toBeUndefined();
   });
 });

@@ -98,7 +98,7 @@ module LabelPlacement =
         viewSpaceDepth > 0.0<worldUnit> && viewSpaceDepth <> positiveInfinity
 
     /// Derives one label layout from the frame's projected-node snapshot.
-    let layoutLabel (projectedNodes: ProjectedNode array) (node: ProjectedNode) : LabelLayout =
+    let layoutLabel (projectedNodes: ProjectedNode seq) (node: ProjectedNode) : LabelLayout =
         let placement = place node.Bounds node.PixelsPerWorldUnit
         let measuredLabelRect = node.LabelSize |> labelRect placement
 
@@ -106,7 +106,7 @@ module LabelPlacement =
         // with 200+ nodes before considering a different algorithm.
         let hiddenByNearerNode =
             projectedNodes
-            |> Array.exists (fun nearerNode ->
+            |> Seq.exists (fun nearerNode ->
                 nearerNode.ViewSpaceDepth < node.ViewSpaceDepth
                 && (measuredLabelRect
                     |> Option.exists (fun labelRect -> rectanglesOverlap labelRect nearerNode.Bounds)

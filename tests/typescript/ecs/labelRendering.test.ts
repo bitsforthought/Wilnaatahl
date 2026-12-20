@@ -30,6 +30,10 @@ const nodeSideLength = 2;
 // and between its clipping planes; it is a fixture choice, not a product constraint.
 const perspectiveCameraDistance = 5;
 const doubledCameraZoom = 2;
+const measuredLabelWidthPixels = 40;
+const measuredLabelHeightPixels = 20;
+const clippingTestNearPlaneDepth = 1;
+const clippingTestNodeDepthScale = 1.5;
 
 function createPerspectiveCamera(): PerspectiveCamera {
   const camera = new PerspectiveCamera(
@@ -148,12 +152,16 @@ describe("DOM label rendering", () => {
   test("restores a label on the first clear orbit frame when an offscreen node crosses the near plane", () => {
     const currentWorld = createWorld();
     world = currentWorld;
-    const targetLabel = createLabel(40, 20);
+    const targetLabel = createLabel(measuredLabelWidthPixels, measuredLabelHeightPixels);
     const target = createMesh();
     const nearer = target.clone();
-    nearer.position.z = 3;
+    const occluderZ = 3;
+    nearer.position.z = occluderZ;
     const aboveViewport = target.clone();
-    aboveViewport.position.set(9, 20, 0);
+    const xThatCrossesNearPlaneDuringOrbit = 9;
+    const yAboveViewport = 20;
+    const offscreenNodePosition = { x: xThatCrossesNearPlaneDuringOrbit, y: yAboveViewport, z: 0 };
+    aboveViewport.position.copy(offscreenNodePosition);
     spawnNode(currentWorld, target, targetLabel);
     spawnNode(currentWorld, nearer);
     spawnNode(currentWorld, aboveViewport);
@@ -184,14 +192,16 @@ describe("DOM label rendering", () => {
     "positions a label while its node crosses the $plane plane and hides it once fully clipped",
     ({ partialCentre: [x, y, z], fullyClippedZ, labelX, labelY }) => {
       world = createWorld();
-      const label = createLabel(40, 20);
+      const label = createLabel(measuredLabelWidthPixels, measuredLabelHeightPixels);
       const mesh = createMesh();
-      mesh.scale.set(0.2, 0.2, 1);
+      const narrowNodeScale = { x: 0.2, y: 0.2, z: 1 };
+      mesh.scale.copy(narrowNodeScale);
       mesh.position.set(x, y, z);
       spawnNode(world, mesh, label);
       const camera = createPerspectiveCamera();
-      camera.near = 1;
-      camera.far = 7;
+      const clippingTestFarPlaneDepth = 7;
+      camera.near = clippingTestNearPlaneDepth;
+      camera.far = clippingTestFarPlaneDepth;
       camera.updateProjectionMatrix();
 
       renderLabelFrame(world, camera, canvasWidth, canvasHeight);
@@ -208,38 +218,46 @@ describe("DOM label rendering", () => {
     }
   );
 
-  test("limits a partially clipped node's label scale to its size at the near plane", () => {
+  test.each([
+    { centre: "in front of the camera", nodeZ: 4.75 },
+    { centre: "at the camera", nodeZ: 5 },
+    { centre: "behind the camera", nodeZ: 5.25 },
+  ])("limits the label scale to its near-plane size with the centre $centre", ({ nodeZ }) => {
     world = createWorld();
-    const label = createLabel(40, 20);
+    const label = createLabel(measuredLabelWidthPixels, measuredLabelHeightPixels);
     const mesh = createMesh();
-    mesh.position.z = 4.75;
+    mesh.scale.z = clippingTestNodeDepthScale;
+    mesh.position.z = nodeZ;
     spawnNode(world, mesh, label);
     const camera = createPerspectiveCamera();
-    camera.near = 1;
+    camera.near = clippingTestNearPlaneDepth;
     camera.updateProjectionMatrix();
 
     renderLabelFrame(world, camera, canvasWidth, canvasHeight);
 
+    expect(label.style.visibility).toBe("visible");
     expect(readLabelTransform(label).scale).toBeCloseTo(3.75);
   });
 
   test("lets a partially clipped node occlude labels even when its centre is behind the camera", () => {
     world = createWorld();
-    const label = createLabel(40, 20);
+    const label = createLabel(measuredLabelWidthPixels, measuredLabelHeightPixels);
     const nearer = createMesh();
-    nearer.scale.z = 1.5;
-    nearer.position.z = 5.25;
+    const partiallyClippedOccluderZ = 5.25;
+    const fullyClippedOccluderZ = 6;
+    nearer.scale.z = clippingTestNodeDepthScale;
+    nearer.position.z = partiallyClippedOccluderZ;
     spawnNode(world, createMesh(), label);
     spawnNode(world, nearer);
     const camera = createPerspectiveCamera();
-    camera.near = 1;
+    camera.near = clippingTestNearPlaneDepth;
     camera.updateProjectionMatrix();
 
     renderLabelFrame(world, camera, canvasWidth, canvasHeight);
 
     expect(label.style.visibility).toBe("hidden");
 
-    nearer.position.z = 6;
+    nearer.position.z = fullyClippedOccluderZ;
     renderLabelFrame(world, camera, canvasWidth, canvasHeight);
 
     expect(label.style.visibility).toBe("visible");
