@@ -15,6 +15,7 @@ import {
   ProjectedNode,
   SphereProjection,
 } from "../generated/ViewModel/LabelPlacement";
+import type { Person } from "../generated/Model";
 import { unwrap } from "../generated/fable-library/Option";
 import { projectNode, readPixelsPerWorldUnit } from "../react-components/anchor";
 import { IWorld, toKootaWorld } from "./koota/kootaWrapper";
@@ -92,14 +93,11 @@ function readProjectedNode(
 }
 
 function readSphereProjection(
-  mesh: Object3D,
-  camera: Camera,
+  mesh: Mesh,
+  camera: PerspectiveCamera,
   dimensions: CanvasDimensions
 ): SphereProjection | undefined {
-  if (!(camera instanceof PerspectiveCamera)) {
-    throw new Error("Cannot project a sphere label without a perspective camera.");
-  }
-  if (!(mesh instanceof Mesh) || !(mesh.geometry instanceof SphereGeometry)) {
+  if (!(mesh.geometry instanceof SphereGeometry)) {
     throw new Error("Cannot project a sphere label without spherical mesh geometry.");
   }
 
@@ -175,7 +173,7 @@ function hideStaleLabel([element]: [HTMLElement | null | undefined], entity: Ent
 
 function readProjectedNodeForQuery(
   frame: LabelRenderingFrame,
-  [mesh]: [Object3D],
+  [mesh]: [Mesh],
   entity: Entity
 ): void {
   const projectedNode = readProjectedNode(
@@ -189,7 +187,11 @@ function readProjectedNodeForQuery(
   }
 }
 
-function layoutLabelForQuery(frame: LabelRenderingFrame, _state: unknown[], entity: Entity): void {
+function layoutLabelForQuery(
+  frame: LabelRenderingFrame,
+  [person, mesh]: [Person, Mesh],
+  entity: Entity
+): void {
   const element = entity.get(LabelRef);
   if (!element) return;
 
@@ -198,10 +200,11 @@ function layoutLabelForQuery(frame: LabelRenderingFrame, _state: unknown[], enti
     element.style.visibility = "hidden";
     return;
   }
-  const person = entity.get(PersonRef)!;
-  const mesh = entity.get(MeshRef)!;
   let layout: LabelLayout | undefined;
   if (person.Shape === "sphere") {
+    if (!(frame.camera instanceof PerspectiveCamera)) {
+      throw new Error("Cannot project a sphere label without a perspective camera.");
+    }
     const sphereProjection = readSphereProjection(mesh, frame.camera, frame.dimensions);
     if (!sphereProjection) {
       element.style.visibility = "hidden";
@@ -237,7 +240,7 @@ export function renderLabels(world: IWorld): IWorld {
     projectedNodes: new Map(),
   };
   query.select(MeshRef).readEach(readProjectedNodeForQuery.bind(undefined, frame));
-  query.readEach(layoutLabelForQuery.bind(undefined, frame));
+  query.select(PersonRef, MeshRef).readEach(layoutLabelForQuery.bind(undefined, frame));
   kootaWorld.query(LabelRef).readEach(hideStaleLabel);
   return world;
 }

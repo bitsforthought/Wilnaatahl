@@ -134,6 +134,7 @@ function sphereOutlineBottom(snapshot: ObserverSnapshot, node: ObserverNode): nu
   const radius = fixtureSphereRadius * Math.abs(node.renderedScale.y);
   let bottom = Number.NEGATIVE_INFINITY;
 
+  // Sampling the vertical great circle approximates the sphere's lowest projected point.
   for (let index = 0; index < sphereOutlineSampleCount; index += 1) {
     const angle = (2 * Math.PI * index) / sphereOutlineSampleCount;
     const point = new Vector3(

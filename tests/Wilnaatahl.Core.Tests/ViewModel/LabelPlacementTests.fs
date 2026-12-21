@@ -111,7 +111,7 @@ let ``place centres the label below the projected node`` () =
 
     let pixelsPerWorldUnit = 2.0
 
-    (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>) |> LabelPlacement.place bounds
+    bounds |> LabelPlacement.place (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>)
     =! { X = 200.0<cssPixel>; Y = 368.0<cssPixel>; Scale = 0.025 }
 
 [<Fact>]
@@ -127,14 +127,12 @@ let ``place keeps the label below a node whose bottom reaches the canvas edge`` 
     let scaleRoundingTolerance = 1e-12
 
     let actual =
-        (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>) |> LabelPlacement.place bounds
+        bounds |> LabelPlacement.place (pixelsPerWorldUnit * 1.0<cssPixel / worldUnit>)
 
-    test
-        <@
-            actual.X = 40.0<cssPixel>
-            && actual.Y = 608.0<cssPixel>
-            && abs (actual.Scale - 0.01875) < scaleRoundingTolerance
-        @>
+    actual.X =! 40.0<cssPixel>
+    actual.Y =! 608.0<cssPixel>
+    actual.Scale >! (0.01875 - scaleRoundingTolerance)
+    actual.Scale <! (0.01875 + scaleRoundingTolerance)
 
 [<Fact>]
 let ``layoutLabel returns measured placement and visibility for a front node`` () =
@@ -162,17 +160,14 @@ let ``layoutSphereLabel places an off-axis label below the sphere outline`` () =
     let actual =
         sphereProjectionBaseline
         |> LabelPlacement.layoutSphereLabel [| sphereNodeBaseline |] sphereNodeBaseline
+        |> Option.defaultWith (fun () -> failwith "Expected a sphere label layout.")
 
     let expectedY = 249.14378277661476<cssPixel>
 
-    test
-        <@
-            actual.IsSome
-            && actual.Value.Visible
-            && actual.Value.Placement.X = 400.0<cssPixel>
-            && abs (actual.Value.Placement.Y - expectedY) < 1e-10<cssPixel>
-            && actual.Value.Placement.Scale = 0.75
-        @>
+    actual.Visible =! true
+    actual.Placement.X =! 400.0<cssPixel>
+    abs (actual.Placement.Y - expectedY) <! 1e-10<cssPixel>
+    actual.Placement.Scale =! 0.75
 
 [<Fact>]
 let ``layoutSphereLabel hides a sphere touching the near plane`` () =
