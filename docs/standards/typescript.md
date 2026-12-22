@@ -57,8 +57,5 @@ for tests, see [shared testing](testing.md) and
   If a top-level constant's comment uses an acronym that is explained in a
   function below it, either spell it out at the constant or move the constant
   inside the function where it is used.
-- **Explain non-obvious math concisely.** When a function implements a
-  non-obvious geometric or mathematical formula, add a one-sentence comment
-  explaining _what_ the formula computes and _why_ it works (with a link to a
-  reference if helpful), rather than narrating the arithmetic line by line (see
-  [Comments](../../CODING_STANDARDS.md#comments)).
+- **Explain non-obvious math** following the shared
+  [math-explanation standard](../../CODING_STANDARDS.md#explain-non-obvious-math).

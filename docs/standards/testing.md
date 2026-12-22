@@ -27,8 +27,47 @@ bug:
   coverage threshold alone does not prove logical coverage.
 - Keep tests for enduring guarantees, including regressions and compatibility
   behaviour, and remove tests whose only purpose was tracking an old migration
-  (Git preserves history). If a change removes or weakens an existing assertion,
-  explain why in the PR or review notes.
+  (Git preserves history).
+
+### Account for removed or weakened assertions
+
+Whenever a change removes or weakens an existing test or assertion—such as
+deleting a test case, loosening a numeric tolerance, or replacing an exact
+comparison with a broader check—explicitly account for the lost guarantee in the
+PR or review notes by doing one of the following:
+
+- **Surviving replacement evidence:** point to the specific surviving test or
+  assertion that still proves that behavioural guarantee.
+- **Knowingly retired guarantee:** confirm that the guarantee itself was
+  intentionally retired by the change's specification or requirements.
+
+Do not leave removed or weakened assertions unexplained, and do not assume that
+passing coverage thresholds mean an enduring contract is still verified.
+
+### Explain non-obvious oracles, loops, tolerances, and fixtures
+
+Valid independent oracles, sampling loops, numeric tolerances, literals, and
+representative fixtures are welcome; do not reject a test merely because it uses
+a loop or literal value. When any of these choices is non-obvious, make its
+basis understandable through descriptive names, assertion messages, structure,
+or a brief comment:
+
+- **Independent oracles and tolerances:** state what property or formula the
+  oracle checks and why the chosen tolerance is appropriate.
+- **Sampling loops and bounds:** explain what domain the loop covers and why the
+  step count or sample points are sufficient to exercise the invariant.
+- **Fixtures and inputs:** explain what real scenario or edge case a
+  representative fixture models when that role is not self-evident from its
+  name or surrounding context.
+
+Self-evident expectations, standard boundary values (such as empty, single, or
+zero inputs), and concrete expected values or representative fixtures whose
+intent is already clear from the test name, assertion message, or surrounding
+fixture and styling context do not need extra commentary. Treat minor wording
+polish on an already understandable expectation as a non-blocking
+`Optional improvement`; reserve blocking findings for genuinely opaque oracles,
+loops, tolerances, or fixtures whose soundness or independence cannot be
+understood from the test and surrounding context.
 
 ## Which interfaces to test directly
 

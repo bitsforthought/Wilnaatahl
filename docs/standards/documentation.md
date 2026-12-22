@@ -99,6 +99,19 @@ cap. Preserve the goal of focus and economy, but prioritize reader comprehension
 and intact safeguards; explain a justified departure rather than compressing
 away clarity.
 
+## Walk procedural and workflow branches
+
+When writing or reviewing procedural or workflow instructions (such as skills,
+implementation lifecycles, or runbooks), walk both the normal execution path and
+every affected stop, error, or fallback branch step by step. For each new or
+rewritten instruction, verify two properties:
+
+- **Reachability:** no earlier stop condition, guard, or return prevents the
+  reader from reaching the instruction on the branch it is meant to govern.
+- **Observable effect:** following the instruction produces a concrete decision,
+  state change, or output rather than repeating an earlier outcome or stating a
+  policy with no operational consequence.
+
 ## Blocking defects vs. optional improvements
 
 Treat the following issues in any edited or added Markdown section as blocking
@@ -106,6 +119,8 @@ documentation defects:
 
 - A nonexistent command, omitted safety precondition, ambiguous required action,
   or broken link.
+- An unreachable procedural instruction, an unwalked stop/error/fallback conflict,
+  or a workflow clause with no observable decision or action.
 - Unexplained internal jargon or inconsistent terminology that blocks
   comprehension or conflicts with [GLOSSARY.md](../../GLOSSARY.md).
 - Duplication, paraphrasing, or redundant summaries of rules already owned by a

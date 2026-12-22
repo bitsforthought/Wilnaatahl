@@ -141,3 +141,13 @@ Prefer clear names and structure over explanatory comments. When a comment is
 needed, explain the non-obvious constraint, invariant, or external contract
 rather than narrating what the code already says, and update or remove comments
 whenever behaviour changes.
+
+### Explain non-obvious math
+
+When code implements a non-obvious geometric or mathematical formula, explain
+the method rather than narrating the arithmetic line by line. Cover the details
+a reader cannot infer from the symbols alone—such as the coordinate spaces,
+units, invariants or domain assumptions, and why the method works (with a
+reference link when helpful). Write as much as needed for clarity, and preserve
+useful existing mathematical explanations rather than truncating them to fit an
+arbitrary sentence count.
