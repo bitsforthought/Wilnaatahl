@@ -1,4 +1,4 @@
-import type { Camera } from "three";
+import type { PerspectiveCamera } from "three";
 import { Mesh } from "three";
 import { trait, type TraitRecord } from "koota";
 import { toKootaTagTrait, toKootaValueFactoryTrait, toKootaValueTrait } from "./koota/kootaWrapper";
@@ -11,7 +11,7 @@ import * as ViewTraits from "../generated/Traits/ViewTraits";
 // Used to connect entities that represent visible components to Three.js meshes.
 export const MeshRef = trait(() => new Mesh());
 export const LabelRef = trait(() => null as HTMLElement | null);
-export const CameraRef = trait(() => null as unknown as Camera);
+export const CameraRef = trait(() => null as unknown as PerspectiveCamera);
 export const WorldCanvasDimensions = toKootaValueTrait(ViewTraits.WorldCanvasDimensions);
 export type CanvasDimensions = TraitRecord<typeof WorldCanvasDimensions>;
 

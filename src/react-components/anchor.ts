@@ -1,4 +1,5 @@
-import { Box3, Camera, Matrix4, Object3D, Vector3, Vector4 } from "three";
+import { Box3, Matrix4, Object3D, Vector3, Vector4 } from "three";
+import type { Camera, PerspectiveCamera } from "three";
 import { ProjectedNodeBounds } from "../generated/ViewModel/LabelPlacement";
 
 /**
@@ -220,7 +221,7 @@ function readRawViewSpaceDepth(object: Object3D, camera: Camera): number {
 
 export function readPixelsPerWorldUnit(
   viewSpaceDepth: number,
-  camera: Camera,
+  camera: PerspectiveCamera,
   canvasHeight: number
 ): number {
   // The projection maps normalized device coordinates (NDC) across a full span.

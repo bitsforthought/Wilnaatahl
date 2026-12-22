@@ -7,10 +7,8 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  OrthographicCamera,
   PerspectiveCamera,
   SphereGeometry,
-  type Camera,
 } from "three";
 import { afterEach, describe, expect, test } from "vitest";
 import { Hidden, LabelRef, MeshRef, PersonRef, Position } from "../../../src/ecs/traits";
@@ -102,7 +100,12 @@ function spawnNode(world: World, mesh: Mesh, label?: HTMLElement): Entity {
   return entity;
 }
 
-function renderLabelFrame(world: World, camera: Camera, width: number, height: number): void {
+function renderLabelFrame(
+  world: World,
+  camera: PerspectiveCamera,
+  width: number,
+  height: number
+): void {
   syncRenderingContext(world, camera, width, height);
   renderLabels(fromKootaWorld(world));
 }
@@ -303,25 +306,6 @@ describe("DOM label rendering", () => {
     expect(() =>
       renderLabelFrame(currentWorld, createPerspectiveCamera(), canvasWidth, canvasHeight)
     ).toThrowError(new Error("Cannot project a sphere label without spherical mesh geometry."));
-  });
-
-  test("rejects a sphere label without a perspective camera", () => {
-    const currentWorld = createWorld();
-    world = currentWorld;
-    const radius = 1;
-    const mesh = new Mesh(
-      new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments),
-      new MeshBasicMaterial()
-    );
-    spawnNode(currentWorld, mesh, createLabel(40, 20));
-    const camera = new OrthographicCamera(-5, 5, 5, -5, cameraNear, cameraFar);
-    camera.position.z = perspectiveCameraDistance;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-
-    expect(() => renderLabelFrame(currentWorld, camera, canvasWidth, canvasHeight)).toThrowError(
-      new Error("Cannot project a sphere label without a perspective camera.")
-    );
   });
 
   test("hides a sphere label at the near plane and restores it when clear", () => {

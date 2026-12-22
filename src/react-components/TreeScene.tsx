@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useHas, useQuery, useWorld } from "koota/react";
-import { Vector3 } from "three";
+import { Vector3, type PerspectiveCamera } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   DragInFlight,
@@ -17,18 +17,23 @@ import { HuwilpGroup } from "./HuwilpGroup";
 import { projectAnchor, type OverlayAnchor } from "./anchor";
 
 /**
- * Lives inside the Canvas so it can read the R3F camera and canvas size. When
- * the overlay becomes visible for a single selected node, it projects that
- * node's world bounds to canvas pixels once and reports the anchor upward; the
- * DOM-level DetailOverlay uses it to place the card. Reports `null` whenever no
- * overlay should show.
+ * Lives inside the Canvas so it can read its size. It receives the same
+ * PerspectiveCamera instance as Canvas; when the overlay becomes visible for a
+ * single selected node, it projects that node's world bounds to canvas pixels
+ * once and reports the anchor upward. The DOM-level DetailOverlay uses it to
+ * place the card. Reports `null` whenever no overlay should show.
  *
  * Renders nothing: it exists only for that reporting side effect, and has to be a
- * component rather than a hook in its parent because the R3F camera and size are
- * only readable from inside the Canvas.
+ * component rather than a hook in its parent because the canvas size is only
+ * available inside the Canvas.
  */
-function OverlayProjector({ onAnchor }: { onAnchor: (anchor: OverlayAnchor | null) => void }) {
-  const camera = useThree((state) => state.camera);
+function OverlayProjector({
+  camera,
+  onAnchor,
+}: {
+  camera: PerspectiveCamera;
+  onAnchor: (anchor: OverlayAnchor | null) => void;
+}) {
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
   const overlayVisible = useOverlayVisible();
@@ -51,12 +56,13 @@ function OverlayProjector({ onAnchor }: { onAnchor: (anchor: OverlayAnchor | nul
 }
 
 export default function TreeScene({
+  camera,
   onOverlayAnchor,
 }: {
+  camera: PerspectiveCamera;
   onOverlayAnchor: (anchor: OverlayAnchor | null) => void;
 }) {
   const world = useWorld();
-  const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const canvasWidth = useThree((state) => state.size.width);
   const canvasHeight = useThree((state) => state.size.height);
@@ -112,7 +118,7 @@ export default function TreeScene({
       <pointLight position={[1, -1, 2]} intensity={5} castShadow />
       <OrbitControls ref={controlsRef} enabled={!isDragInProgress && !overlayVisible} />
       <HuwilpGroup />
-      <OverlayProjector onAnchor={onOverlayAnchor} />
+      <OverlayProjector camera={camera} onAnchor={onOverlayAnchor} />
     </group>
   );
 }

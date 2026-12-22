@@ -1,12 +1,5 @@
 import { Not, type Entity, type World } from "koota";
-import {
-  Mesh,
-  PerspectiveCamera,
-  SphereGeometry,
-  Vector3,
-  type Camera,
-  type Object3D,
-} from "three";
+import { Mesh, PerspectiveCamera, SphereGeometry, Vector3, type Object3D } from "three";
 import {
   LabelLayout,
   LabelPlacementModule_layoutLabel,
@@ -30,7 +23,7 @@ import {
 } from "./traits";
 
 type RenderingContext = {
-  camera: Camera;
+  camera: PerspectiveCamera;
   dimensions: CanvasDimensions;
 };
 
@@ -78,7 +71,7 @@ function readLabelSize(element: HTMLElement | null | undefined): LabelSize | und
 function readProjectedNode(
   mesh: Object3D,
   element: HTMLElement | null | undefined,
-  camera: Camera,
+  camera: PerspectiveCamera,
   dimensions: CanvasDimensions
 ): ProjectedNode | undefined {
   const projection = projectNode(mesh, camera, dimensions.Width, dimensions.Height);
@@ -202,9 +195,6 @@ function layoutLabelForQuery(
   }
   let layout: LabelLayout | undefined;
   if (person.Shape === "sphere") {
-    if (!(frame.camera instanceof PerspectiveCamera)) {
-      throw new Error("Cannot project a sphere label without a perspective camera.");
-    }
     const sphereProjection = readSphereProjection(mesh, frame.camera, frame.dimensions);
     if (!sphereProjection) {
       element.style.visibility = "hidden";
