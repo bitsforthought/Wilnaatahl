@@ -68,20 +68,65 @@ not evidence of Spec compliance.
 
 ### Model policy
 
-**Prefer standard-cost models. NEVER use fast or premium variants unless asked.**
+#### Multi-provider harness
 
-- **Multi-provider harness** (such as GitHub Copilot CLI): select three
-  standard-cost models from different providers—one Anthropic, one OpenAI, and
-  one Google. Honour explicit user model preferences while keeping provider
-  diversity. If a model is unavailable or cannot complete inspection, fall back
-  to another standard-cost model from the same provider; escalate if no complete
-  review can be obtained for that provider. Do not ask the user to pick routine
-  models.
-- **Single-provider harness** (such as Claude Code or OpenAI Codex): complete
-  the packet and axis-isolation setup below, then skip the multi-provider
-  fan-out and invoke [`code-review`](../code-review/SKILL.md) directly
-  (applying the same axis-specific inputs and reviewer rules) before proceeding
-  to Step 4 for adjudication and fix rounds.
+In a multi-provider harness (such as GitHub Copilot CLI), dispatch one reviewer
+per provider using the pinned models and settings below on every applicable axis
+(`Standards`, and `Spec` when not skipped) and every fix round:
+
+| Provider  | Model               | Reasoning effort | Context tier |
+| --------- | ------------------- | ---------------- | ------------ |
+| Anthropic | `claude-sonnet-5.6` | `high`           | `default`    |
+| OpenAI    | `gpt-6.1-terra`     | `high`           | `default`    |
+| Google    | `gemini-4-hydrogen` | `high`           | `default`    |
+
+Each pinned entry is that provider's initial effective model; a pre-emptive user
+preference does not replace it, and only an explicitly approved same-provider
+fallback changes it while the choice remains in session context. Pass each
+provider's effective model ID, `high` reasoning effort, and `default` context
+tier explicitly on every dispatch rather than using `auto`, inheriting
+coordinator settings, or selecting alternate models on your own. Start the
+default panel without asking the user to select models.
+
+**Same-provider fallback:** prompt the user only when an effective model is
+unavailable, its dispatch fails, or its review is incomplete for
+reviewer-specific reasons (including a harness report that it could not honour
+`high` reasoning effort or `default` context tier). Do not trigger model
+substitution for missing shared inputs (report the actual blocker instead) or
+for substantive findings (route those through Step 4 adjudication).
+
+When prompting for fallback:
+
+1. Report the affected provider, model ID, and failure reason, and preserve
+   every completed review from the round.
+2. Build the choice list from the current session's model roster for that
+   provider, showing exact model IDs without prices. Exclude models known to be
+   unavailable or incompatible with `high` reasoning effort and `default`
+   context tier.
+3. For a plausibly transient failure, include an explicit option to retry the
+   same model. Never retry or substitute automatically; require an explicit
+   selection even when only one eligible replacement exists.
+4. Dispatch an approved replacement with `high` reasoning effort and `default`
+   context tier, and apply it to outstanding and future dispatches for that
+   provider—including remaining axes, subsequent fix rounds, and later
+   `gauntlet-review` invocations in the same session while the choice remains in
+   session context. If the replacement fails or the harness reports a settings
+   downgrade, reopen this fallback prompt rather than substituting automatically
+   or counting the review complete.
+5. If no usable same-provider option exists or the user declines, record the
+   affected axis as **incomplete** and keep the publication gate blocked.
+
+Do not persist replacement choices across sessions or add a preference or
+recovery mechanism; start from the pinned table in a new session or when a prior
+choice is no longer in session context.
+
+#### Single-provider harness
+
+In a single-provider harness (such as Claude Code or OpenAI Codex), complete the
+packet and axis-isolation setup below, then skip the multi-provider fan-out and
+invoke [`code-review`](../code-review/SKILL.md) directly (applying the same
+axis-specific inputs and reviewer rules) before proceeding to Step 4 for
+adjudication and fix rounds.
 
 ### Candidate packet and validation check
 
@@ -125,8 +170,10 @@ discovery rules, Fowler smell baseline, and `Standards` / `Spec` briefs.
 
 In a multi-provider harness, launch up to **6 fresh leaf sub-agents in parallel**
 in one turn—3 for `Standards` (Anthropic, OpenAI, Google) and 3 for `Spec`
-(Anthropic, OpenAI, Google; omitted when **no spec available**). Never reuse a
-session across axes or rounds, and never let reviewers launch nested panels.
+(Anthropic, OpenAI, Google; omitted when **no spec available**)—passing each
+provider's effective model ID, `high` reasoning effort, and `default` context
+tier from Step 2. Never reuse a session across axes or rounds, and never let
+reviewers launch nested panels.
 
 Supply each reviewer with:
 
@@ -139,7 +186,9 @@ Supply each reviewer with:
 
 Keep current-round reports private to you until every assigned reviewer
 completes. Do not adjudicate or edit the candidate before all reviewers return,
-and never count a failed or incomplete session as clean.
+and never count a failed, incomplete, or settings-downgraded session as clean;
+resolve reviewer-specific failures through Step 2's same-provider fallback while
+preserving completed reviews.
 
 ### Reviewer instructions
 
@@ -218,10 +267,10 @@ For each follow-up round:
    then capture the previous reviewed SHA, resolution diff, changed files,
    claimed fixes, and adjudicated previous-round findings per Step 2's packet
    and axis-isolation rules.
-2. Launch fresh parallel sessions (3 standard-cost models from different
-   providers per affected axis in multi-provider harnesses, or `code-review` in
-   single-provider harnesses) for every axis with unresolved findings or changed
-   scope.
+2. Launch fresh parallel sessions—using Step 2's effective provider models,
+   `high` reasoning effort, `default` context tier, and same-provider fallback
+   rules in multi-provider harnesses, or `code-review` in single-provider
+   harnesses—for every axis with unresolved findings or changed scope.
 3. Instruct reviewers to verify the fixes and check surrounding context for
    regressions, without re-auditing accepted unaffected work or re-raising
    rejected findings absent new contrary evidence.
