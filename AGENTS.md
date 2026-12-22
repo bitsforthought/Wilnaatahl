@@ -128,17 +128,39 @@ Before posting a new GitHub issue or pull request comment, invoke
 
 ## Published history
 
-Do not amend a commit after its branch has been pushed by default. Add a
+Authorization to implement or edit files is separate from authorization to
+commit or rewrite Git history: an edit-only request never authorizes committing
+or amending.
+
+**Published commits:** do not amend or rewrite a pushed commit by default. Add a
 follow-up commit so collaborators who fetched the published tip can fast-forward
 normally. This also applies to the owning layer of a stacked PR: descendants may
 need rebasing, but one commit per PR does not justify unnecessarily invalidating
-the owning branch's published history.
+the owning branch's published history. Rewrite a pushed commit only with
+explicit approval or when the branch is known to be unshared.
+`git push --force-with-lease` only verifies that no one else has pushed newer
+commits to the remote branch; it still breaks anyone who already fetched the
+older commits locally, so it does not make rewriting shared history safe.
 
-Rewrite a pushed commit only with explicit approval or when the branch is known
-to be unshared. `git push --force-with-lease` only verifies that no one else has
-pushed newer commits to the remote branch; it still breaks anyone who already
-fetched the older commits locally, so it does not make rewriting shared history
-safe.
+**Eligible unpublished amends:** when committing is already authorized, you may
+amend a commit without requesting a separate amend confirmation only when all of
+the following hold:
+
+- **Ownership:** the commit was created by the current task (including a new
+  local tip cleanly above the last-pushed commit on an open pull-request branch)
+  or was explicitly handed over by the user for revision. Preserve unrelated
+  commits and leave pre-existing commits intact unless explicitly handed over
+  and verified unpublished for this workflow.
+- **Verified unpublished status:** verify publication against both the
+  [recorded tip to preserve](docs/agents/implementation.md#assign-the-work)
+  (the last-pushed commit or base parent) and available remote evidence. Never
+  treat "no upstream" or "ahead of upstream" alone as proof that a commit has
+  never been shared; stop and resolve any uncertainty before rewriting history.
+
+Any amended or replacement commit requires
+[`gauntlet-review`](.agents/skills/gauntlet-review/SKILL.md) on its exact
+replacement SHA before push; review approval on an earlier SHA does not carry
+over.
 
 ## Repository administration
 
