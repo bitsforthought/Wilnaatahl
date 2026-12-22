@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useActions, useHas, useWorld } from "koota/react";
+import { PerspectiveCamera } from "three";
 import { FamilyGraph_FamilyGraph as FamilyGraph } from "../generated/Model";
 import { Locale } from "../generated/ViewModel/Localization";
 import { Transform_toJson } from "../generated/Persistence/Transform";
@@ -16,6 +17,12 @@ import {
   SaveRequested,
   worldActions,
 } from "../ecs";
+
+const cameraFieldOfViewDegrees = 50;
+const cameraAspectRatio = 1;
+const cameraNearPlane = 0.1;
+const cameraFarPlane = 1000;
+const cameraInitialDistance = 8;
 
 // Suggested filename for the downloaded JSON. The graph carries no Wilp name to
 // derive one from, so this is a static default.
@@ -51,6 +58,16 @@ export default function Visualizer({ graph, locale, onFileSelected }: Visualizer
   const { handlePointerMissed } = useActions(eventActions);
   const inputRef = useRef<HTMLInputElement>(null);
   const spawned = useRef(false);
+  const [camera] = useState(() => {
+    const camera = new PerspectiveCamera(
+      cameraFieldOfViewDegrees,
+      cameraAspectRatio,
+      cameraNearPlane,
+      cameraFarPlane
+    );
+    camera.position.z = cameraInitialDistance;
+    return camera;
+  });
 
   // The projected on-screen anchor of the selected node's detail overlay,
   // computed inside the Canvas by TreeScene and consumed by the DOM-level
@@ -121,12 +138,8 @@ export default function Visualizer({ graph, locale, onFileSelected }: Visualizer
       <div style={{ flex: 1, width: "100%", height: "100%", position: "relative" }}>
         {/* Isolate the canvas and node labels so the detail overlay always renders above them. */}
         <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-          <Canvas
-            camera={{ position: [0, 0, 8], fov: 50 }}
-            shadows
-            onPointerMissed={handlePointerMissed}
-          >
-            <TreeScene onOverlayAnchor={setOverlayAnchor} />
+          <Canvas camera={camera} shadows onPointerMissed={handlePointerMissed}>
+            <TreeScene camera={camera} onOverlayAnchor={setOverlayAnchor} />
           </Canvas>
         </div>
         {/* Dismissing the overlay is a deselection, and raising a pointer-missed event is how

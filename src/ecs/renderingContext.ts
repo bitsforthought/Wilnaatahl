@@ -1,8 +1,8 @@
-import type { Camera } from "three";
+import type { PerspectiveCamera } from "three";
 import type { World } from "koota";
 import { CameraRef, WorldCanvasDimensions, type CanvasDimensions } from "./traits";
 
-function syncCameraReference(world: World, camera: Camera): void {
+function syncCameraReference(world: World, camera: PerspectiveCamera): void {
   const cameraEntity = world.query(CameraRef)[0];
   if (cameraEntity === undefined) {
     world.spawn(CameraRef(camera));
@@ -32,7 +32,7 @@ function syncCanvasDimensions(world: World, width: number, height: number): void
 
 export function syncRenderingContext(
   world: World,
-  camera: Camera,
+  camera: PerspectiveCamera,
   width: number,
   height: number
 ): void {

@@ -30,8 +30,20 @@ type LabelSize = { Width: float<cssPixel>; Height: float<cssPixel> }
 type ProjectedNode = {
     Bounds: ProjectedNodeBounds
     ViewSpaceDepth: float<worldUnit>
+    OcclusionDepth: float<worldUnit>
     PixelsPerWorldUnit: float<cssPixel / worldUnit>
     LabelSize: LabelSize option
+}
+
+/// Sphere centre Y increases upward in camera space, while PrincipalY increases
+/// downward from the viewport top. FocalLength is in CSS pixels because it maps
+/// a dimensionless camera-space slope to a pixel offset.
+type SphereProjection = {
+    CentreY: float<worldUnit>
+    Radius: float<worldUnit>
+    NearPlane: float<worldUnit>
+    FocalLength: float<cssPixel>
+    PrincipalY: float<cssPixel>
 }
 
 /// The placement and visibility derived for one projected node.
@@ -46,14 +58,21 @@ module LabelPlacement =
 
     /// Places a label by its top-centre screen point and derives its dimensionless
     /// scale from the camera's CSS-pixels-per-world-unit measurement.
-    let internal place
+    let private placeAt
+        (bottom: float<cssPixel>)
         (bounds: ProjectedNodeBounds)
         (pixelsPerWorldUnit: float<cssPixel / worldUnit>)
         : LabelPlacement = {
         X = (bounds.Left + bounds.Right) / 2.0
-        Y = bounds.Bottom + labelGapPixels
+        Y = bottom + labelGapPixels
         Scale = pixelsPerWorldUnit * labelWorldUnitsPerCssPixel
     }
+
+    let internal place
+        (pixelsPerWorldUnit: float<cssPixel / worldUnit>)
+        (bounds: ProjectedNodeBounds)
+        : LabelPlacement =
+        placeAt bounds.Bottom bounds pixelsPerWorldUnit
 
     let private scaledLabelRect (placement: LabelPlacement) (labelSize: LabelSize) : ProjectedNodeBounds =
         let width = labelSize.Width * placement.Scale
@@ -97,9 +116,15 @@ module LabelPlacement =
 
         viewSpaceDepth > 0.0<worldUnit> && viewSpaceDepth <> positiveInfinity
 
-    /// Derives one label layout from the frame's projected-node snapshot.
-    let layoutLabel (projectedNodes: ProjectedNode seq) (node: ProjectedNode) : LabelLayout =
-        let placement = place node.Bounds node.PixelsPerWorldUnit
+    let private isFinite (value: float<'measure>) =
+        let value = float value
+        not (Double.IsNaN value || Double.IsInfinity value)
+
+    let private layoutAt
+        (projectedNodes: ProjectedNode seq)
+        (placement: LabelPlacement)
+        (node: ProjectedNode)
+        : LabelLayout =
         let measuredLabelRect = node.LabelSize |> labelRect placement
 
         // TODO(#151): benchmark this quadratic occlusion scan in browser scenes
@@ -107,7 +132,7 @@ module LabelPlacement =
         let hiddenByNearerNode =
             projectedNodes
             |> Seq.exists (fun nearerNode ->
-                nearerNode.ViewSpaceDepth < node.ViewSpaceDepth
+                nearerNode.OcclusionDepth < node.OcclusionDepth
                 && (measuredLabelRect
                     |> Option.exists (fun labelRect -> rectanglesOverlap labelRect nearerNode.Bounds)
                     || node.Bounds |> centreIsInside nearerNode.Bounds))
@@ -119,3 +144,45 @@ module LabelPlacement =
                 && isFrontOfCamera node.ViewSpaceDepth
                 && not hiddenByNearerNode
         }
+
+    /// Derives one label layout from the frame's projected-node snapshot.
+    let layoutLabel (projectedNodes: ProjectedNode seq) (node: ProjectedNode) : LabelLayout =
+        let placement = node.Bounds |> place node.PixelsPerWorldUnit
+        node |> layoutAt projectedNodes placement
+
+    /// Returns no layout when the sphere intersects the near plane or cannot be projected.
+    let layoutSphereLabel
+        (projectedNodes: ProjectedNode seq)
+        (node: ProjectedNode)
+        (sphere: SphereProjection)
+        : LabelLayout option =
+        let depth = node.ViewSpaceDepth
+
+        if
+            not (isFinite depth)
+            || not (isFinite sphere.CentreY)
+            || not (isFinite sphere.Radius)
+            || not (isFinite sphere.NearPlane)
+            || not (isFinite sphere.FocalLength)
+            || not (isFinite sphere.PrincipalY)
+            || sphere.Radius <= 0.0<worldUnit>
+            || sphere.NearPlane <= 0.0<worldUnit>
+            || sphere.FocalLength <= 0.0<cssPixel>
+            || depth - sphere.Radius <= sphere.NearPlane
+        then
+            None
+        else
+            // The tangent from the camera to the sphere gives its lowest projected point.
+            let tangent =
+                (depth * sphere.CentreY
+                 - sphere.Radius
+                   * sqrt (depth * depth + sphere.CentreY * sphere.CentreY - sphere.Radius * sphere.Radius))
+                / (depth * depth - sphere.Radius * sphere.Radius)
+
+            let bottom = sphere.PrincipalY - sphere.FocalLength * tangent
+            let placement = placeAt bottom node.Bounds node.PixelsPerWorldUnit
+
+            if isFinite placement.X && isFinite placement.Y && isFinite placement.Scale then
+                node |> layoutAt projectedNodes placement |> Some
+            else
+                None

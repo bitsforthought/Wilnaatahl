@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import {
   clickNode,
   readMinimalLabelScene,
@@ -15,6 +16,12 @@ import type { ObserverNode, ObserverSnapshot } from "../../src/testing/observer"
 const familyFixture = "tests/e2e/fixtures/desktop-family.json";
 const warningFixture = "tests/e2e/fixtures/desktop-warning.json";
 const invalidFixture = "tests/e2e/fixtures/desktop-invalid.json";
+const observerFieldOfViewDegrees = 50;
+const observerNearPlane = 0.1;
+const observerFarPlane = 1000;
+const fixtureSphereRadius = 0.4;
+const fixtureCubeSideLength = 0.6;
+const sphereOutlineSampleCount = 720;
 
 declare global {
   var __WILNAATAHL_LABEL_LIFECYCLE_PROBE__:
@@ -99,20 +106,163 @@ function visiblePersonIds(scene: MinimalLabelScene): number[] {
     .sort();
 }
 
+function createObserverCamera(snapshot: ObserverSnapshot): PerspectiveCamera {
+  const camera = new PerspectiveCamera(
+    observerFieldOfViewDegrees,
+    snapshot.canvas.width / snapshot.canvas.height,
+    observerNearPlane,
+    observerFarPlane
+  );
+  camera.position.set(
+    snapshot.camera.position.x,
+    snapshot.camera.position.y,
+    snapshot.camera.position.z
+  );
+  camera.lookAt(snapshot.camera.target.x, snapshot.camera.target.y, snapshot.camera.target.z);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  return camera;
+}
+
+function sphereOutlineBottom(snapshot: ObserverSnapshot, node: ObserverNode): number {
+  const camera = createObserverCamera(snapshot);
+  const centre = new Vector3(
+    node.renderedPosition.x,
+    node.renderedPosition.y,
+    node.renderedPosition.z
+  ).applyMatrix4(camera.matrixWorldInverse);
+  const radius = fixtureSphereRadius * Math.abs(node.renderedScale.y);
+  let bottom = Number.NEGATIVE_INFINITY;
+
+  // This is an independent test oracle for the production analytic projection:
+  // sampling the vertical great circle approximates the lowest projected point
+  // without duplicating the production tangent formula.
+  for (let index = 0; index < sphereOutlineSampleCount; index += 1) {
+    const angle = (2 * Math.PI * index) / sphereOutlineSampleCount;
+    const point = new Vector3(
+      centre.x,
+      centre.y + radius * Math.sin(angle),
+      centre.z + radius * Math.cos(angle)
+    ).applyMatrix4(camera.projectionMatrix);
+    bottom = Math.max(bottom, ((1 - point.y) / 2) * snapshot.canvas.height);
+  }
+
+  return bottom;
+}
+
+function cubeOutlineBounds(snapshot: ObserverSnapshot, node: ObserverNode) {
+  const camera = createObserverCamera(snapshot);
+  const worldPosition = new Vector3(
+    node.renderedPosition.x,
+    node.renderedPosition.y,
+    node.renderedPosition.z
+  );
+  const worldRotation = new Quaternion(
+    node.renderedQuaternion.x,
+    node.renderedQuaternion.y,
+    node.renderedQuaternion.z,
+    node.renderedQuaternion.w
+  );
+  const worldScale = new Vector3(node.renderedScale.x, node.renderedScale.y, node.renderedScale.z);
+  const worldTransform = new Matrix4().compose(worldPosition, worldRotation, worldScale);
+  const halfCubeSideLength = fixtureCubeSideLength / 2;
+  const cubeCornerCoordinates = [-halfCubeSideLength, halfCubeSideLength];
+  const worldAxisAlignedBounds = {
+    minimumX: Number.POSITIVE_INFINITY,
+    maximumX: Number.NEGATIVE_INFINITY,
+    minimumY: Number.POSITIVE_INFINITY,
+    maximumY: Number.NEGATIVE_INFINITY,
+    minimumZ: Number.POSITIVE_INFINITY,
+    maximumZ: Number.NEGATIVE_INFINITY,
+  };
+  // Project the axis-aligned box rather than the oriented cube corners.
+  for (const x of cubeCornerCoordinates) {
+    for (const y of cubeCornerCoordinates) {
+      for (const z of cubeCornerCoordinates) {
+        const transformedCorner = new Vector3(x, y, z).applyMatrix4(worldTransform);
+        worldAxisAlignedBounds.minimumX = Math.min(
+          worldAxisAlignedBounds.minimumX,
+          transformedCorner.x
+        );
+        worldAxisAlignedBounds.maximumX = Math.max(
+          worldAxisAlignedBounds.maximumX,
+          transformedCorner.x
+        );
+        worldAxisAlignedBounds.minimumY = Math.min(
+          worldAxisAlignedBounds.minimumY,
+          transformedCorner.y
+        );
+        worldAxisAlignedBounds.maximumY = Math.max(
+          worldAxisAlignedBounds.maximumY,
+          transformedCorner.y
+        );
+        worldAxisAlignedBounds.minimumZ = Math.min(
+          worldAxisAlignedBounds.minimumZ,
+          transformedCorner.z
+        );
+        worldAxisAlignedBounds.maximumZ = Math.max(
+          worldAxisAlignedBounds.maximumZ,
+          transformedCorner.z
+        );
+      }
+    }
+  }
+  const worldAxisAlignedCornerCoordinates = {
+    x: [worldAxisAlignedBounds.minimumX, worldAxisAlignedBounds.maximumX],
+    y: [worldAxisAlignedBounds.minimumY, worldAxisAlignedBounds.maximumY],
+    z: [worldAxisAlignedBounds.minimumZ, worldAxisAlignedBounds.maximumZ],
+  };
+  const normalizedDeviceCoordinateToCanvasScale = 0.5;
+  const normalizedDeviceCoordinateToCanvasOffset = 0.5;
+  const bounds = {
+    left: Number.POSITIVE_INFINITY,
+    right: Number.NEGATIVE_INFINITY,
+    top: Number.POSITIVE_INFINITY,
+    bottom: Number.NEGATIVE_INFINITY,
+  };
+
+  for (const worldX of worldAxisAlignedCornerCoordinates.x) {
+    for (const worldY of worldAxisAlignedCornerCoordinates.y) {
+      for (const worldZ of worldAxisAlignedCornerCoordinates.z) {
+        const projectedCorner = new Vector3(worldX, worldY, worldZ).project(camera);
+        const canvasX =
+          (projectedCorner.x * normalizedDeviceCoordinateToCanvasScale +
+            normalizedDeviceCoordinateToCanvasOffset) *
+          snapshot.canvas.width;
+        const canvasY =
+          (-projectedCorner.y * normalizedDeviceCoordinateToCanvasScale +
+            normalizedDeviceCoordinateToCanvasOffset) *
+          snapshot.canvas.height;
+        bounds.left = Math.min(bounds.left, canvasX);
+        bounds.right = Math.max(bounds.right, canvasX);
+        bounds.top = Math.min(bounds.top, canvasY);
+        bounds.bottom = Math.max(bounds.bottom, canvasY);
+      }
+    }
+  }
+
+  return bounds;
+}
+
 function expectLabelsBelowNodes(scene: MinimalLabelScene) {
   const { snapshot } = scene;
   const labels = labelsByPerson(scene);
+  const spherePersonIds = new Set([101, 103]);
   const labelGapPixels = 8;
   const geometryRoundingTolerancePixels = 1;
   for (const node of snapshot.nodes) {
-    const bounds = node.projectedBounds;
     const label = labels.get(node.personId)?.rect;
-    expect(bounds).not.toBeNull();
     expect(label).not.toBeNull();
-    if (!bounds || !label) continue;
+    if (!label) continue;
 
     const canvas = snapshot.canvas;
-    const nodeBottom = canvas.top + bounds.bottom;
+    const isSphere = spherePersonIds.has(node.personId);
+    const bounds = isSphere ? node.projectedBounds : cubeOutlineBounds(snapshot, node);
+    expect(bounds).not.toBeNull();
+    if (!bounds) continue;
+
+    const nodeBottom =
+      canvas.top + (isSphere ? sphereOutlineBottom(snapshot, node) : bounds.bottom);
     const nodeCenter = canvas.left + (bounds.left + bounds.right) / 2;
     const labelCenter = label.left + label.width / 2;
     const geometry = JSON.stringify({ personId: node.personId, bounds, label, nodeBottom });
@@ -307,7 +457,7 @@ test("initial import renders every visible node label before interaction", async
   expect(afterDismiss.nodes).toEqual(snapshot.nodes);
 });
 
-test("orbited labels remain below their projected node bounds", async ({ page }) => {
+test("orbited labels remain below their nodes", async ({ page }) => {
   await page.goto("/");
   await importFixture(page, familyFixture);
 

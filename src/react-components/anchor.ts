@@ -1,4 +1,5 @@
-import { Box3, Camera, Matrix4, Object3D, Vector3, Vector4 } from "three";
+import { Box3, Matrix4, Object3D, Vector3, Vector4 } from "three";
+import type { Camera, PerspectiveCamera } from "three";
 import { ProjectedNodeBounds } from "../generated/ViewModel/LabelPlacement";
 
 /**
@@ -182,14 +183,14 @@ function projectCorners(
 type NodeProjection = {
   bounds: ProjectedNodeBounds;
   viewSpaceDepth: number;
+  occlusionDepth: number;
 };
 
 /**
  * Return projected bounds in canvas pixels, or no projection if the box misses
- * the camera's depth range. View-space depth is measured at the object's
- * transform origin, not at the bounding-box centre. The near-plane clamp
- * keeps depth positive for perspective scaling, even if the origin is behind
- * the camera.
+ * the camera's depth range. Occlusion depth uses the object's transform origin,
+ * not the bounding-box centre; view-space depth is clamped to the near plane
+ * for perspective scaling.
  */
 export function projectNode(
   object: Object3D,
@@ -202,9 +203,11 @@ export function projectNode(
   // Undo the camera projection at the near plane to recover its view-space
   // distance. The camera looks along negative z, so negate z to get depth.
   const nearDepth = -new Vector3(0, 0, nearNdcDepth).applyMatrix4(camera.projectionMatrixInverse).z;
+  const occlusionDepth = readRawViewSpaceDepth(object, camera);
   return {
     bounds: projectCorners(retainedVertices, canvasWidth, canvasHeight),
-    viewSpaceDepth: Math.max(nearDepth, readRawViewSpaceDepth(object, camera)),
+    viewSpaceDepth: Math.max(nearDepth, occlusionDepth),
+    occlusionDepth,
   };
 }
 
@@ -218,7 +221,7 @@ function readRawViewSpaceDepth(object: Object3D, camera: Camera): number {
 
 export function readPixelsPerWorldUnit(
   viewSpaceDepth: number,
-  camera: Camera,
+  camera: PerspectiveCamera,
   canvasHeight: number
 ): number {
   // The projection maps normalized device coordinates (NDC) across a full span.
