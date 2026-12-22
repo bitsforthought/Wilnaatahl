@@ -13,6 +13,10 @@ before push, regardless of why it was created—whether an initial PR commit
 (one stack layer, a standalone task, or a complete integration branch) or a
 follow-up commit on an already-published branch (such as human PR feedback).
 A delegated task's completion is not automatically a separate review boundary.
+Never bypass a required `gauntlet-review` because a diff is small or touches
+only one file; a one-file required review still dispatches the
+[leaf-reviewer brief](references/leaf-reviewer.md), assigned axis brief, and
+review packet on the applicable route.
 
 For a follow-up commit on an already-published branch, review that commit's
 delta and the surrounding context needed to judge it against the originating
@@ -24,9 +28,17 @@ ancestors.
 This skill is the repository's completion review. Explicit user requests for
 `code-review` still use that skill directly, though its single-model output
 does not replace completion review when multiple model providers are available.
-For implementation workflows, the [implementation lifecycle](../../../docs/agents/implementation.md)
-covers validation, commits, and safe publication. Review-only requests do not
-authorize edits, commits, or publication.
+For implementation workflows, the
+[implementation lifecycle](../../../docs/agents/implementation.md) covers
+validation, commits, and safe publication.
+
+As coordinator, you own pre-review validation checks, candidate commit
+preparation (during implementation), review packet assembly and axis isolation,
+reviewer dispatch, adjudication, fix-round coordination, and publication gating.
+Leaf reviewers perform read-only inspection only, governed by the
+[leaf-reviewer brief](references/leaf-reviewer.md). Review-only requests are
+strictly read-only: report adjudicated findings without editing files,
+committing, amending, or publishing.
 
 ## 1. Pin the inputs and discover the Spec
 
@@ -123,10 +135,13 @@ choice is no longer in session context.
 #### Single-provider harness
 
 In a single-provider harness (such as Claude Code or OpenAI Codex), complete the
-packet and axis-isolation setup below, then skip the multi-provider fan-out and
-invoke [`code-review`](../code-review/SKILL.md) directly (applying the same
-axis-specific inputs and reviewer rules) before proceeding to Step 4 for
-adjudication and fix rounds.
+packet, standards-selection, validation-check, and axis-isolation setup below,
+then skip the multi-provider fan-out and invoke unmodified
+[`code-review`](../code-review/SKILL.md) directly. Supply the axis-specific
+inputs (preserving pull request feedback isolation), review packet, assigned
+axis brief, and [leaf-reviewer brief](references/leaf-reviewer.md), and direct
+`code-review` to forward them into each leaf reviewer sub-agent it dispatches;
+then proceed to Step 4 for adjudication and fix rounds.
 
 ### Candidate packet and validation check
 
@@ -160,8 +175,8 @@ formatting and generated output), not an older `HEAD`. Follow
 whether earlier validation runs are still valid: for Fable code changes, `.NET`
 tests alone miss invalid emitted TypeScript, and TypeScript tests alone do not
 exercise the `.NET` implementation. Request additional validation runs only when
-the existing checks leave a specific risk uncovered. Unreadable material or
-unfinished inspection is **incomplete**, not clean.
+the existing checks leave a specific risk uncovered. Treat missing or unreadable
+validation evidence as **incomplete**, not clean.
 
 ## 3. Dispatch flat parallel reviewers
 
@@ -172,8 +187,7 @@ In a multi-provider harness, launch up to **6 fresh leaf sub-agents in parallel*
 in one turn—3 for `Standards` (Anthropic, OpenAI, Google) and 3 for `Spec`
 (Anthropic, OpenAI, Google; omitted when **no spec available**)—passing each
 provider's effective model ID, `high` reasoning effort, and `default` context
-tier from Step 2. Never reuse a session across axes or rounds, and never let
-reviewers launch nested panels.
+tier from Step 2. Never reuse a session across axes or rounds.
 
 Supply each reviewer with:
 
@@ -181,53 +195,14 @@ Supply each reviewer with:
   fixed-point/merge-base/candidate SHAs, packet paths, and the
   coordinator-selected standards paths (for `Standards`) or Spec and follow-up
   pull request feedback paths (for `Spec` only, per Step 2).
-- The axis brief from `code-review/SKILL.md` and the
-  [Reviewer instructions](#reviewer-instructions) below.
+- The assigned axis brief from [`code-review`](../code-review/SKILL.md) and the
+  [leaf-reviewer brief](references/leaf-reviewer.md).
 
 Keep current-round reports private to you until every assigned reviewer
 completes. Do not adjudicate or edit the candidate before all reviewers return,
 and never count a failed, incomplete, or settings-downgraded session as clean;
 resolve reviewer-specific failures through Step 2's same-provider fallback while
 preserving completed reviews.
-
-### Reviewer instructions
-
-Include these rules in every reviewer sub-agent prompt (they are addressed
-directly to the reviewer):
-
-- **Read-only with repository access:** inspect the pinned review packet, and
-  read any file in the clean pinned repository checkout directly (or inspect
-  pinned base revisions via read-only Git commands using the pinned `merge-base`
-  SHA—or the previous reviewed SHA on a fix round—when full base-file context
-  beyond the diff is needed) to verify surrounding context, linked
-  documentation, callers, and applicable standards. Do not edit files, run
-  builds, tests, or validation commands, commit, publish, start other agents, or
-  run a nested panel.
-- **Complete scope:** account for every changed and added file in the manifest;
-  missing material or unfinished inspection is **incomplete**, not clean.
-- **Editorial size targets (both axes):** for authored Markdown, treat
-  line-count or length targets as advisory—even when a Spec states them as
-  requirements—unless backed by a demonstrable external constraint (such as a
-  tool-enforced limit). Prioritize reader comprehension and intact safeguards
-  over arbitrary compression, and explain justified departures rather than
-  demanding harmful shortening.
-- **Focus areas and coverage evidence (`Standards` axis):** apply every guide
-  supplied by the coordinator in the packet, and consult the focus-area table in
-  [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) for any additional
-  concrete, plausible risk. Explicitly record which guides and focus areas were
-  applied, and why any borderline area was skipped. Whenever `Documentation`
-  applies, even a clean report must include a brief, document-specific
-  comprehension assessment (naming the sections or procedures examined and
-  whether their required actions, exceptions, and links are understandable
-  without conversation context). A bare "no findings" response, or omitting a
-  coordinator-supplied guide such as `Documentation` on a Markdown diff, is
-  **incomplete**, not clean. Applying a focus area does not invent new
-  compliance targets or feature requirements.
-- **Classifications:** label each finding as a **Defect** (concrete failure and
-  affected user/reader), **Standards violation** (cited documented rule),
-  **Unverified concern** (specific uncertainty plus missing evidence), or
-  **Optional improvement** (non-blocking preference). Keep clean reports brief
-  while meeting the coverage-evidence requirement above.
 
 ## 4. Adjudicate on evidence
 
@@ -259,7 +234,7 @@ user before making that change.
 For implementation work, return accepted fixes to the responsible edit owner;
 the lifecycle requires matching validation and squashing unpublished work into
 a revised commit to be pushed before the next review round. For review-only
-requests, report findings without editing files.
+requests, skip fix rounds and go directly to the final record and summary below.
 
 For each follow-up round:
 
@@ -267,13 +242,17 @@ For each follow-up round:
    then capture the previous reviewed SHA, resolution diff, changed files,
    claimed fixes, and adjudicated previous-round findings per Step 2's packet
    and axis-isolation rules.
-2. Launch fresh parallel sessions—using Step 2's effective provider models,
-   `high` reasoning effort, `default` context tier, and same-provider fallback
-   rules in multi-provider harnesses, or `code-review` in single-provider
-   harnesses—for every axis with unresolved findings or changed scope.
-3. Instruct reviewers to verify the fixes and check surrounding context for
-   regressions, without re-auditing accepted unaffected work or re-raising
-   rejected findings absent new contrary evidence.
+2. Launch fresh parallel sessions for every axis with unresolved findings or
+   changed scope: use Step 2's effective provider models, `high` reasoning
+   effort, `default` context tier, and same-provider fallback rules in
+   multi-provider harnesses, or invoke unmodified
+   [`code-review`](../code-review/SKILL.md) in single-provider harnesses.
+3. Dispatch the axis-specific fix-round inputs (preserving pull request feedback
+   isolation), fix-round packet, assigned axis brief, and
+   [leaf-reviewer brief](references/leaf-reviewer.md) on the applicable route so
+   each reviewer applies the brief's fix-round scope; on the single-provider
+   route, direct `code-review` to forward them into each leaf reviewer sub-agent
+   it dispatches.
 
 Allow **at most five rounds total**:
 
