@@ -214,11 +214,17 @@ Adjudicate against requirements, applicable standards, and evidence—never by
 majority vote. Agreement is not proof, and a lone reviewer may find the real
 defect:
 
-- **Defects** and **Standards violations** must be resolved before completion.
+- **Defects** (concrete failures) and **Standards violations** (citing a
+  documented rule) must be resolved before completion.
 - **Unverified concerns** block completion only if acceptance-critical; otherwise
   record their disposition.
 - **Optional improvements** are non-blocking; do not promote preferences or
   hypothetical risks into requirements.
+- **Clean-report coverage evidence:** check every clean `Standards` report
+  against the triggered-check evidence rules in the
+  [leaf-reviewer brief](references/leaf-reviewer.md), and handle any shortfall
+  as an **incomplete** review under Step 3 (or re-dispatch on the
+  single-provider route) before counting the round complete.
 
 On follow-up commits addressing human pull request feedback, retain that
 feedback during adjudication so you can reconcile intentional human-requested
@@ -240,8 +246,10 @@ For each follow-up round:
 
 1. Re-verify the clean pinned-checkout precondition for the new candidate SHA,
    then capture the previous reviewed SHA, resolution diff, changed files,
-   claimed fixes, and adjudicated previous-round findings per Step 2's packet
-   and axis-isolation rules.
+   claimed fixes, updated validation evidence, and adjudicated previous-round
+   findings per Step 2's packet and axis-isolation rules. Arrange any required
+   test or validation execution yourself and supply the results in the packet;
+   leaf reviewers remain read-only.
 2. Launch fresh parallel sessions for every axis with unresolved findings or
    changed scope: use Step 2's effective provider models, `high` reasoning
    effort, `default` context tier, and same-provider fallback rules in

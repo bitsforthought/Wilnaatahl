@@ -27,6 +27,33 @@ world.query(Position, MeshRef).updateEach((entity) => {
 });
 ```
 
+## Constrain required traits at the Koota query boundary
+
+When a system requires specific traits on every entity it visits, constrain
+those traits in the Koota query and project them with `select` rather than
+reading them back through optional `entity.get(...)` calls and guarding against
+`undefined` downstream (see
+[Trace producer, guarantee, and consumer boundaries](correctness-and-tests.md#trace-producer-guarantee-and-consumer-boundaries)).
+
+```ts
+// ✅ Prefer: required traits are guaranteed by the query and projected with non-optional types.
+function syncNodeMesh([person, mesh]: [Person, Mesh]): void {
+  /* update mesh using guaranteed person and mesh values */
+}
+
+world.query(PersonRef, MeshRef, Not(Hidden)).select(PersonRef, MeshRef).readEach(syncNodeMesh);
+
+// ❌ Avoid: omitting a required trait from the query and guarding optional reads downstream.
+function syncNodeMeshWithGuard(entity: Entity): void {
+  const person = entity.get(PersonRef);
+  const mesh = entity.get(MeshRef);
+  if (!person || !mesh) return;
+  /* update mesh */
+}
+
+world.query(PersonRef, Not(Hidden)).forEach(syncNodeMeshWithGuard);
+```
+
 ## React and Three.js lifecycle
 
 - **Keep per-frame visual state out of React `useState`.** Updating React state

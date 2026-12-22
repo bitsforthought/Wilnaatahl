@@ -25,29 +25,46 @@ brief and review packet supplied by the coordinator.
   tool-enforced limit). Prioritize reader comprehension and intact safeguards
   over arbitrary compression, and explain justified departures rather than
   demanding harmful shortening.
-- **Focus areas and coverage evidence (`Standards` axis):** apply every guide
-  supplied by the coordinator in the packet, and consult the focus-area table in
-  [CODING_STANDARDS.md](../../../../CODING_STANDARDS.md) for any additional
-  concrete, plausible risk. Explicitly record which guides and focus areas were
-  applied, and why any borderline area was skipped. Whenever `Documentation`
-  applies, even a clean report must include a brief, document-specific
-  comprehension assessment (naming the sections or procedures examined and
-  whether their required actions, exceptions, and links are understandable
-  without conversation context). A bare "no findings" response, or omitting a
-  coordinator-supplied guide such as `Documentation` on a Markdown diff, is
-  **incomplete**, not clean. Applying a focus area does not invent new
-  compliance targets or feature requirements.
-- **Fix rounds:** on a fix round, verify the claimed fixes and check surrounding
-  context for regressions, without re-auditing accepted unaffected work or
-  re-raising rejected findings absent new contrary evidence.
+- **Focus areas and triggered-check evidence (`Standards` axis):** apply every
+  guide supplied by the coordinator in the packet, and consult the focus-area
+  table in [CODING_STANDARDS.md](../../../../CODING_STANDARDS.md) for any
+  additional concrete, plausible risk. Explicitly record which guides and focus
+  areas were applied, and why any borderline area was skipped. For a clean
+  report, provide concise, concrete evidence **only** for checks actually
+  triggered by the diff—omit boilerplate for untriggered checks:
+  - Boundary diffs (type narrowing/widening, runtime guards, mirrored state, or
+    shared transforms/normalizations): name the producer, guarantee, and
+    relevant consumers per
+    [Trace producer, guarantee, and consumer boundaries](../../../../docs/standards/correctness-and-tests.md#trace-producer-guarantee-and-consumer-boundaries).
+  - Test diffs (removed/weakened assertions or non-obvious oracles, loops,
+    tolerances, fixtures, or inputs): record the surviving/retired guarantee
+    accounting or understandable basis per
+    [Test behaviour through independent expectations](../../../../docs/standards/testing.md#test-behaviour-through-independent-expectations).
+  - `Documentation` diffs: include a brief, document-specific comprehension
+    assessment (sections examined, whether required actions, exceptions, and
+    links are understandable without conversation context, and normal plus
+    stop/error/fallback paths walked for procedural or workflow instructions per
+    [Documentation standards](../../../../docs/standards/documentation.md)).
+
+  A bare "no findings" response, missing coverage evidence, or an unexamined
+  triggered check is **incomplete**, not a clean approval and not a proven
+  product defect. Applying a focus area does not invent new compliance targets
+  or feature requirements.
+
+- **Fix rounds:** on a fix round, recheck the original failure condition—not
+  just the edited lines—alongside checking surrounding context for regressions
+  using read-only inspection or coordinator-supplied validation evidence,
+  without executing tests or modifying the candidate. Do not re-audit accepted
+  unaffected work or re-raise rejected findings absent new contrary evidence.
 
 ## Classifications
 
 Label each finding as one of:
 
-- **Defect:** concrete failure and affected user/reader.
-- **Standards violation:** cited documented rule.
-- **Unverified concern:** specific uncertainty plus missing evidence.
+- **Defect:** concrete failure and affected user/reader (blocking).
+- **Standards violation:** cited documented rule (blocking).
+- **Unverified concern:** specific uncertainty plus missing evidence (blocking
+  only if acceptance-critical).
 - **Optional improvement:** non-blocking preference.
 
-Keep clean reports brief while meeting the coverage-evidence requirement above.
+Keep clean reports brief while providing the triggered-check evidence above.
