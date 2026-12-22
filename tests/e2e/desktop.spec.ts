@@ -134,10 +134,9 @@ function sphereOutlineBottom(snapshot: ObserverSnapshot, node: ObserverNode): nu
   const radius = fixtureSphereRadius * Math.abs(node.renderedScale.y);
   let bottom = Number.NEGATIVE_INFINITY;
 
-  // Screen y depends only on camera-space height and depth, not horizontal position.
-  // The sphere's largest vertical-plane cross-section passes through its centre, so
-  // its lowest projected point lies on that great circle. Sampling it approximates
-  // the tangent without checking every mesh vertex.
+  // This is an independent test oracle for the production analytic projection:
+  // sampling the vertical great circle approximates the lowest projected point
+  // without duplicating the production tangent formula.
   for (let index = 0; index < sphereOutlineSampleCount; index += 1) {
     const angle = (2 * Math.PI * index) / sphereOutlineSampleCount;
     const point = new Vector3(
