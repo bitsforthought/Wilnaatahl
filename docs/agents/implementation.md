@@ -17,7 +17,12 @@ already-published branch, such as responses to human PR feedback.
 Before assigning edits, identify the acceptance criteria, review base, and Git
 ownership boundaries. Assign each edit scope to one implementer.
 Record the tip to preserve: the last-pushed commit, or the starting parent for
-a new branch. For a tool-managed stack repair, use the
+a new branch. When the user explicitly hands over an unpublished commit
+eligible for revision under
+[Published history](../../AGENTS.md#published-history), record that commit's
+parent as the tip to preserve only when that parent is already the last-pushed
+commit or the branch's published base; otherwise stop. For a tool-managed stack
+repair, use the
 [repair guidance](../../.agents/skills/implement-stacks/references/recovery.md#repair-a-lower-layer)
 to identify its rebased equivalent.
 Stop if that range would include unrelated local commits.
@@ -79,9 +84,9 @@ pushing:
    Refactoring takes place during review fixes, outside the TDD red/green loop.
    Remove dead code and its unused supporting types, keep comments accurate,
    and preserve appropriate visibility. Collect focused results, validate the
-   changed content as required, squash unpublished work into a revised commit
-   to be pushed (preserving published history), and run `gauntlet-review`
-   again.
+   changed content as required, prepare the revised commit using
+   [Prepare the commit to be pushed](#prepare-the-commit-to-be-pushed), and run
+   `gauntlet-review` again.
 5. Push or declare completion only after validation passes, `gauntlet-review`
    accepts that exact commit SHA, and the worktree and remote tip checks pass.
    A local commit alone does not authorize publication.
@@ -103,7 +108,9 @@ unrelated scope; a local correction is not a blanket rule.
 
 ## Prepare the commit to be pushed
 
-Local checkpoint commits are useful while working, but squash this work's
+Follow [Published history](../../AGENTS.md#published-history) for commit
+authorization, amend eligibility, and published-history protections. Local
+checkpoint commits are useful while working, but squash this work's
 unpublished checkpoints into the single commit to be pushed **before** running
 `gauntlet-review`, using
 [`commit-messages`](../../.agents/skills/commit-messages/SKILL.md).
@@ -111,10 +118,10 @@ Reuse the existing tip when there is already a single unpublished commit,
 rather than creating an empty commit.
 
 **Verify** a clean worktree, unchanged remote tip, and that the commit to be
-pushed has the recorded tip to preserve as its parent (never rewrite published
-history). Push that exact reviewed commit unchanged. Modifying, squashing, or
-replacing the commit after review—even with an identical Git tree—creates a new
-commit identity that requires a new `gauntlet-review` before push. Validation
+pushed has the recorded tip to preserve as its parent. Push that exact
+reviewed commit unchanged per
+[Published history](../../AGENTS.md#published-history) and
+[`gauntlet-review`](../../.agents/skills/gauntlet-review/SKILL.md). Validation
 evidence reuse continues to follow
 [`validate-change`](../../.agents/skills/validate-change/SKILL.md#scope-and-reuse);
 the exact-commit requirement governs review approval.

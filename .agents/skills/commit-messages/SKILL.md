@@ -37,16 +37,18 @@ diagnostics while retaining a safe fallback for unprintable values.
 
 ## Git sequencing and trailers
 
-1. Before revising an existing commit, check whether its branch has been pushed.
-   - For a message-only revision of an **unpushed** commit, use
-     `git commit --amend --only -F <file>` so unrelated staged changes are not
-     folded in. Inspect the index before and after amending; verify the staged
-     diff before omitting `--only`.
-   - For a **pushed** commit, follow
-     [Published history](../../../AGENTS.md#published-history).
-2. When committing is authorized, use `git commit -F <file>` to preserve the
+1. Before committing or revising an existing commit, follow
+   [Published history](../../../AGENTS.md#published-history) for authorization,
+   amend eligibility, and history protections.
+2. When amending an eligible commit:
+   - For a message-only revision, use `git commit --amend --only -F <file>` so
+     unrelated staged work is preserved and never folded in unintentionally;
+     inspect the index before and after amending.
+   - Before omitting `--only` to include staged changes in an amend, inspect the
+     staged diff to confirm only intended changes are staged.
+3. When creating a new commit, use `git commit -F <file>` to preserve the
    subject, paragraphs, wrapping, and trailers exactly.
-3. End with whatever agent trailers the active harness requires, separated from
+4. End with whatever agent trailers the active harness requires, separated from
    the body by a blank line. For example, Copilot CLI requires:
 
 ```text
