@@ -8,15 +8,14 @@ description: >-
 
 # Gauntlet review
 
-You are the coordinator. Every commit to be pushed must pass `gauntlet-review`
-before push, regardless of why it was created—whether an initial PR commit
-(one stack layer, a standalone task, or a complete integration branch) or a
-follow-up commit on an already-published branch (such as human PR feedback).
-A delegated task's completion is not automatically a separate review boundary.
-Never bypass a required `gauntlet-review` because a diff is small or touches
-only one file; a one-file required review still dispatches the
-[leaf-reviewer brief](references/leaf-reviewer.md), assigned axis brief, and
-review packet on the applicable route.
+You are the main coordinator. Every commit to be pushed must pass
+`gauntlet-review` before push, regardless of why it was created—whether an
+initial PR commit (one stack layer, a standalone task, or a complete integration
+branch) or a follow-up commit on an already-published branch (such as human PR
+feedback). A delegated task's completion is not automatically a separate review
+boundary. Never bypass a required `gauntlet-review` because a diff is small or
+touches only one file; a one-file required review still dispatches on the
+applicable route.
 
 For a follow-up commit on an already-published branch, review that commit's
 delta and the surrounding context needed to judge it against the originating
@@ -32,13 +31,31 @@ For implementation workflows, the
 [implementation lifecycle](../../../docs/agents/implementation.md) covers
 validation, commits, and safe publication.
 
-As coordinator, you own pre-review validation checks, candidate commit
-preparation (during implementation), review packet assembly and axis isolation,
-reviewer dispatch, adjudication, fix-round coordination, and publication gating.
-Leaf reviewers perform read-only inspection only, governed by the
-[leaf-reviewer brief](references/leaf-reviewer.md). Review-only requests are
-strictly read-only: report adjudicated findings without editing files,
-committing, amending, or publishing.
+## Ownership and read-only boundaries
+
+- **Main coordinator (you):** owns determining whether review is required,
+  pinning inputs and Spec discovery, pre-review validation checks, review packet
+  assembly and axis isolation, dispatching a fresh
+  [`review-referee`](../../../.github/agents/review-referee.md) per round (or
+  running a
+  [harness degradation route](references/reviewer-routing.md#harness-degradation-routes)),
+  all user approvals (including same-provider fallback approval, Spec-absence
+  confirmation, and escalations), updating fallback outcomes in a referee's
+  `incomplete` handoff (and authoring handoffs on harness degradation routes)
+  per the [session-local handoff contract](references/handoff-contract.md),
+  assigning fixes and edits, all state-changing Git operations, and publication
+  gating.
+- **`review-referee`:** owns reviewer selection, leaf reviewer dispatch,
+  evidence-based adjudication, clean-report coverage verification, and writing
+  the structured session-local handoff artefact outside the repository for one
+  pinned candidate SHA once review is required.
+- **Leaf reviewers:** perform read-only inspection of one assigned axis under
+  the [leaf-reviewer brief](references/leaf-reviewer.md).
+
+Neither `review-referee` nor any leaf reviewer edits repository files, executes
+builds, tests, or validation commands, or mutates Git state. Review-only
+requests are strictly read-only: report adjudicated findings without editing
+files, committing, amending, or publishing.
 
 ## 1. Pin the inputs and discover the Spec
 
@@ -76,205 +93,122 @@ Plan mode or invent a chat-requirements contract. An inaccessible referenced
 Spec is missing evidence, not `no spec available`, and a skipped `Spec` axis is
 not evidence of Spec compliance.
 
-## 2. Select models and prepare the packet
+## 2. Prepare the review packet and verify validation
 
-### Model policy
-
-#### Multi-provider harness
-
-In a multi-provider harness (such as GitHub Copilot CLI), dispatch one reviewer
-per provider using the pinned models and settings below on every applicable axis
-(`Standards`, and `Spec` when not skipped) and every fix round:
-
-| Provider  | Model               | Reasoning effort | Context tier |
-| --------- | ------------------- | ---------------- | ------------ |
-| Anthropic | `claude-sonnet-5.6` | `high`           | `default`    |
-| OpenAI    | `gpt-6.1-terra`     | `high`           | `default`    |
-| Google    | `gemini-4-hydrogen` | `high`           | `default`    |
-
-Each pinned entry is that provider's initial effective model; a pre-emptive user
-preference does not replace it, and only an explicitly approved same-provider
-fallback changes it while the choice remains in session context. Pass each
-provider's effective model ID, `high` reasoning effort, and `default` context
-tier explicitly on every dispatch rather than using `auto`, inheriting
-coordinator settings, or selecting alternate models on your own. Start the
-default panel without asking the user to select models.
-
-**Same-provider fallback:** prompt the user only when an effective model is
-unavailable, its dispatch fails, or its review is incomplete for
-reviewer-specific reasons (including a harness report that it could not honour
-`high` reasoning effort or `default` context tier). Do not trigger model
-substitution for missing shared inputs (report the actual blocker instead) or
-for substantive findings (route those through Step 4 adjudication).
-
-When prompting for fallback:
-
-1. Report the affected provider, model ID, and failure reason, and preserve
-   every completed review from the round.
-2. Build the choice list from the current session's model roster for that
-   provider, showing exact model IDs without prices. Exclude models known to be
-   unavailable or incompatible with `high` reasoning effort and `default`
-   context tier.
-3. For a plausibly transient failure, include an explicit option to retry the
-   same model. Never retry or substitute automatically; require an explicit
-   selection even when only one eligible replacement exists.
-4. Dispatch an approved replacement with `high` reasoning effort and `default`
-   context tier, and apply it to outstanding and future dispatches for that
-   provider—including remaining axes, subsequent fix rounds, and later
-   `gauntlet-review` invocations in the same session while the choice remains in
-   session context. If the replacement fails or the harness reports a settings
-   downgrade, reopen this fallback prompt rather than substituting automatically
-   or counting the review complete.
-5. If no usable same-provider option exists or the user declines, record the
-   affected axis as **incomplete** and keep the publication gate blocked.
-
-Do not persist replacement choices across sessions or add a preference or
-recovery mechanism; start from the pinned table in a new session or when a prior
-choice is no longer in session context.
-
-#### Single-provider harness
-
-In a single-provider harness (such as Claude Code or OpenAI Codex), complete the
-packet, standards-selection, validation-check, and axis-isolation setup below,
-then skip the multi-provider fan-out and invoke unmodified
-[`code-review`](../code-review/SKILL.md) directly. Supply the axis-specific
-inputs (preserving pull request feedback isolation), review packet, assigned
-axis brief, and [leaf-reviewer brief](references/leaf-reviewer.md), and direct
-`code-review` to forward them into each leaf reviewer sub-agent it dispatches;
-then proceed to Step 4 for adjudication and fix rounds.
-
-### Candidate packet and validation check
-
-Keep review artifacts in session storage outside the repository unless requested.
-Save the pinned commit SHAs (fixed-point, merge-base, candidate), a
-machine-generated diff (and resolution diff on fix rounds), status, commit list,
-source manifest, discovered Spec, supplied validation results/log paths, and
-prior-round adjudication notes. Do not copy base or candidate file trees into
-session storage; the clean pinned checkout already holds the candidate tree and
-Git preserves base blobs by commit identity.
+Keep review artefacts in session storage outside the repository unless
+requested. Assemble the review packet directly using Git and existing session
+artefacts (no automated packet-preparation command is required): save the pinned
+commit SHAs (fixed-point, merge-base, candidate), a machine-generated diff (and
+resolution diff on fix rounds), status, commit list, source manifest, discovered
+Spec, and supplied validation results/log paths. Do not copy base or candidate
+file trees into session storage; the clean pinned checkout already holds the
+candidate tree and Git preserves base blobs by commit identity.
 
 **Isolate pull request feedback by axis.** On follow-up commits addressing human
-pull request feedback, save the pull request feedback / review-comment artifact
-for `Spec` reviewers and coordinator adjudication only. Omit pull request
-feedback from `Standards` packets and prompts so `Standards` remains an
-independent audit against repository standards.
-
-Pass file paths and a concise scope rather than pasted transcripts.
+pull request feedback, save the pull request feedback / review-comment artefact
+for `Spec` reviewers and adjudication only. Omit pull request feedback and any
+feedback-derived material from `Standards` packets and prompts so `Standards`
+remains an independent audit against repository standards.
 
 **Select minimum applicable guides from the actual diff.** Consult
 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) to determine which language
-and focus-area guides apply to the changed files, and pass their exact paths in
-the `Standards` dispatch packet. Always include
-`docs/standards/documentation.md` whenever `.md` files appear in the diff.
-Reviewers may still identify and apply additional guides when the diff warrants
-them.
+and focus-area guides apply to the changed files, and record their exact paths
+in the `Standards` packet. Always include `docs/standards/documentation.md`
+whenever `.md` files appear in the diff. Reviewers may still identify and apply
+additional guides when the diff warrants them.
 
-Verify that supplied validation evidence matches the pinned candidate (including
-formatting and generated output), not an older `HEAD`. Follow
+**Verify matching validation evidence.** Confirm supplied validation evidence
+matches the pinned candidate SHA (including formatting and generated output),
+not an older `HEAD`. Follow
 [`validate-change`](../validate-change/SKILL.md#scope-and-reuse) when deciding
-whether earlier validation runs are still valid: for Fable code changes, `.NET`
+whether earlier validation runs remain valid: for Fable code changes, `.NET`
 tests alone miss invalid emitted TypeScript, and TypeScript tests alone do not
 exercise the `.NET` implementation. Request additional validation runs only when
-the existing checks leave a specific risk uncovered. Treat missing or unreadable
+existing checks leave a specific risk uncovered. Treat missing or unreadable
 validation evidence as **incomplete**, not clean.
 
-## 3. Dispatch flat parallel reviewers
+## 3. Dispatch a fresh review-referee (or harness degradation route)
 
-Read [`code-review`](../code-review/SKILL.md) to pick up its Standards
-discovery rules, Fowler smell baseline, and `Standards` / `Spec` briefs.
+Follow [reviewer routing and fallback policy](references/reviewer-routing.md) to
+select the route, and follow the
+[round input contracts](references/handoff-contract.md#round-input-contracts)
+and
+[missing or unreadable handoff guard](references/handoff-contract.md#missing-or-unreadable-handoff-guard)
+when assembling dispatch inputs:
 
-In a multi-provider harness, launch up to **6 fresh leaf sub-agents in parallel**
-in one turn—3 for `Standards` (Anthropic, OpenAI, Google) and 3 for `Spec`
-(Anthropic, OpenAI, Google; omitted when **no spec available**)—passing each
-provider's effective model ID, `high` reasoning effort, and `default` context
-tier from Step 2. Never reuse a session across axes or rounds.
+- **Multi-provider harness with nested sub-agent support:** invoke a **fresh
+  [`review-referee`](../../../.github/agents/review-referee.md)** instance for
+  this single pinned candidate SHA (never rely on cross-round agent resume),
+  passing the initial-round, fix-round, or resumed-round inputs defined in
+  [handoff-contract.md](references/handoff-contract.md#round-input-contracts).
+- **Single-provider, no-nesting, or no-dispatch harness:** follow
+  [harness degradation routes](references/reviewer-routing.md#harness-degradation-routes).
 
-Supply each reviewer with:
+## 4. Handle approvals, fix rounds, and completion
 
-- Its single assigned axis (`Standards` or `Spec`), pinned
-  fixed-point/merge-base/candidate SHAs, packet paths, and the
-  coordinator-selected standards paths (for `Standards`) or Spec and follow-up
-  pull request feedback paths (for `Spec` only, per Step 2).
-- The assigned axis brief from [`code-review`](../code-review/SKILL.md) and the
-  [leaf-reviewer brief](references/leaf-reviewer.md).
+### Same-provider fallback and escalation approvals
 
-Keep current-round reports private to you until every assigned reviewer
-completes. Do not adjudicate or edit the candidate before all reviewers return,
-and never count a failed, incomplete, or settings-downgraded session as clean;
-resolve reviewer-specific failures through Step 2's same-provider fallback while
-preserving completed reviews.
+When `review-referee` returns a reviewer-specific failure, incomplete review
+(including a clean `Standards` report lacking triggered-check coverage
+evidence), or settings downgrade with preserved leaf-review artefacts, execute
+the coordinator steps in
+[same-provider fallback](references/reviewer-routing.md#same-provider-fallback).
 
-## 4. Adjudicate on evidence
+If `review-referee` flags experimental or codebase evidence contradicting a
+requested rationale in a way that affects correctness or safety, resolve the
+decision with the user before assigning changes.
 
-Maintain a session-local ledger recording each reviewer/model, axis, status,
-focus-area applicability decisions, findings, consolidated duplicates,
-accepted/rejected/deferred decisions with evidence, and resolving changes.
+### Fix rounds and five-round cap
 
-Adjudicate against requirements, applicable standards, and evidence—never by
-majority vote. Agreement is not proof, and a lone reviewer may find the real
-defect:
+For review-only requests, skip fix rounds and go directly to the final record
+and summary below.
 
-- **Defects** (concrete failures) and **Standards violations** (citing a
-  documented rule) must be resolved before completion.
-- **Unverified concerns** block completion only if acceptance-critical; otherwise
-  record their disposition.
-- **Optional improvements** are non-blocking; do not promote preferences or
-  hypothetical risks into requirements.
-- **Clean-report coverage evidence:** check every clean `Standards` report
-  against the triggered-check evidence rules in the
-  [leaf-reviewer brief](references/leaf-reviewer.md), and handle any shortfall
-  as an **incomplete** review under Step 3 (or re-dispatch on the
-  single-provider route) before counting the round complete.
+For implementation work with unresolved blocking findings or acceptance-critical
+unverified concerns:
 
-On follow-up commits addressing human pull request feedback, retain that
-feedback during adjudication so you can reconcile intentional human-requested
-standards exceptions with independent `Standards` findings and record the
-rationale in the ledger.
-
-If experimental evidence contradicts a requested rationale in a way that affects
-correctness or safety, explain the evidence and resolve the decision with the
-user before making that change.
-
-## 5. Run fix rounds and finish
-
-For implementation work, return accepted fixes to the responsible edit owner;
-the lifecycle requires matching validation and squashing unpublished work into
-a revised commit to be pushed before the next review round. For review-only
-requests, skip fix rounds and go directly to the final record and summary below.
-
-For each follow-up round:
-
-1. Re-verify the clean pinned-checkout precondition for the new candidate SHA,
-   then capture the previous reviewed SHA, resolution diff, changed files,
-   claimed fixes, updated validation evidence, and adjudicated previous-round
-   findings per Step 2's packet and axis-isolation rules. Arrange any required
-   test or validation execution yourself and supply the results in the packet;
-   leaf reviewers remain read-only.
-2. Launch fresh parallel sessions for every axis with unresolved findings or
-   changed scope: use Step 2's effective provider models, `high` reasoning
-   effort, `default` context tier, and same-provider fallback rules in
-   multi-provider harnesses, or invoke unmodified
-   [`code-review`](../code-review/SKILL.md) in single-provider harnesses.
-3. Dispatch the axis-specific fix-round inputs (preserving pull request feedback
-   isolation), fix-round packet, assigned axis brief, and
-   [leaf-reviewer brief](references/leaf-reviewer.md) on the applicable route so
-   each reviewer applies the brief's fix-round scope; on the single-provider
-   route, direct `code-review` to forward them into each leaf reviewer sub-agent
-   it dispatches.
+1. Assign accepted fixes to the responsible edit owner; the
+   [implementation lifecycle](../../../docs/agents/implementation.md) requires
+   matching validation and squashing unpublished work into the revised commit to
+   be pushed before the next review round.
+2. Re-verify the clean pinned-checkout precondition (Step 1) for the new
+   candidate SHA, prepare the fix-round packet with the resolution diff and
+   updated validation evidence (Step 2), and dispatch a fresh `review-referee`
+   (or follow the harness degradation route) per Step 3.
 
 Allow **at most five rounds total**:
 
-- Stop early when a complete round finishes with no genuine findings or
+- Stop early when a complete round finishes with no genuine blocking findings or
   acceptance-critical uncertainties remaining and all deferrals resolved.
 - Escalate unresolved findings after round five, repeated disagreement, or lack
   of progress; never start round six or declare unfinished work complete.
 
-Record the accepted base and reviewed commit SHAs, axis and focus-area
-decisions, session results, ledger and validation paths, and round count.
-Review approval applies to that exact commit SHA; modifying, squashing, or
-replacing the commit after review (even with an identical Git tree) creates a
-new commit identity that requires a new review before push.
+### Context discipline and cross-PR checkpoints
 
-Report a concise consolidated summary to the user: completion or blocked status,
-axis and skipped/incomplete states, genuine findings, and key decisions. Keep
-clean reports short and never dump raw reviewer transcripts verbatim.
+Use fresh contexts for independent review cycles and reference artefact paths
+rather than pasting transcripts. When handing off across separate pull requests,
+carry only a compact checkpoint (settled commit/base identities, review
+outcomes, handoff and validation paths, and key decisions)—kept general and
+independent of stacked PR workflows.
+
+## Commit-identity and publication gate
+
+Review approval applies strictly to the exact reviewed commit SHA. Modifying,
+squashing, or replacing the commit after review (even with an identical Git
+tree) creates a new commit identity that requires a new review before push.
+
+Keep the publication gate **blocked** whenever any of the following hold:
+
+- Missing shared inputs, unreadable or mismatched validation evidence, or an
+  inaccessible referenced Spec.
+- A missing or unreadable prior handoff artefact on a fix round.
+- Any failed, incomplete, or settings-downgraded leaf review (including a clean
+  `Standards` report lacking triggered-check coverage evidence) without an
+  approved, completed same-provider fallback.
+- Any unresolved **Defect**, **Standards violation**, or acceptance-critical
+  **Unverified concern**, or an escalated round-five stop.
+
+Record the accepted base and reviewed commit SHAs, axis and focus-area
+decisions, handoff artefact and validation paths, and round count. Report a
+concise consolidated summary to the user: completion or blocked status, axis and
+skipped/incomplete states, genuine findings, and key decisions. Keep clean
+reports short and never dump raw reviewer transcripts verbatim.

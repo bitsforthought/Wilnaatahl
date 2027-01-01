@@ -8,7 +8,8 @@
 //   - Agents: https://docs.github.com/en/copilot/reference/custom-agents-configuration
 //             plus the keys VS Code's agent files accept (name, description, target,
 //             tools, model, disable-model-invocation, user-invocable, github,
-//             handoffs, hooks, agents, argument-hint, mcp-servers, metadata).
+//             handoffs, hooks, agents, argument-hint, mcp-servers, metadata,
+//             reasoning-effort).
 //   - Skills: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
 //             SKILL.md frontmatter is name, description, license, allowed-tools,
 //             disable-model-invocation.
@@ -328,6 +329,7 @@ module Validation =
                 "hooks"
                 "model"
                 "name"
+                "reasoning-effort"
                 "target"
                 "tools"
                 "user-invocable"
@@ -507,6 +509,22 @@ description: >-
 user-invocable: true
 ---
 body
+"""
+
+    let reasoningEffortAgent =
+        """---
+name: demo
+description: A thing.
+reasoning-effort: high
+---
+"""
+
+    let unknownFutureKeyAgent =
+        """---
+name: demo
+description: A thing.
+future-option: true
+---
 """
 
     let inferAgent =
@@ -928,6 +946,8 @@ tools: [0_x2a]
             "description"
         ]
         check "valid agent has no findings" (agent validAgent) 0 0 []
+        check "agent reasoning-effort is accepted" (agent reasoningEffortAgent) 0 0 []
+        check "undocumented agent key remains a warning" (agent unknownFutureKeyAgent) 0 1 [ "future-option" ]
         check "retired infer is an error" (agent inferAgent) 1 0 [ "retired" ]
         check "agent skills: is a warning" (agent skillsAgent) 0 1 [ "skills" ]
         check "non-boolean user-invocable is an error" (agent badBoolAgent) 1 0 [ "must be a boolean" ]
