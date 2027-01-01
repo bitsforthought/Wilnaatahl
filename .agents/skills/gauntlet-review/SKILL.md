@@ -43,30 +43,25 @@ committing, amending, or publishing.
 ## 1. Pin the inputs and discover the Spec
 
 Use the fixed point the user supplied (commit, branch, tag, or merge-base), or
-the lifecycle's recorded review base, and pin the target candidate commit SHA
-(the specified candidate commit, or `HEAD` when reviewing the current branch
-tip). If no fixed point is available, ask for it. Confirm the fixed point
-resolves, the diff is non-empty, the worktree is clean, and `HEAD` matches the
-pinned candidate commit SHA before dispatching any round:
+the lifecycle's recorded review base, and pin the target candidate's full 40-
+or 64-character commit SHA (the specified candidate commit, or resolved from
+`HEAD`—for example via `git rev-parse HEAD`—when reviewing the current branch
+tip), plus the parent tip for a stacked layer. If no fixed point is available,
+ask for it.
 
-```text
-git rev-parse <fixed-point>
-git rev-parse HEAD
-git status --porcelain --untracked-files=all
-git diff <fixed-point>...HEAD
-git log <fixed-point>..HEAD --oneline
-```
-
-If `git status --porcelain --untracked-files=all` is non-empty or `HEAD` does
-not match the pinned candidate commit SHA, **fail fast and stop** so the dirty
-state or checkout mismatch is resolved explicitly—do not work around it with
-temporary worktrees or fallback inspection paths. Keep the checkout clean and
-unchanged for the entire review round so parallel reviewers read a consistent
-candidate tree.
+Route the mechanical clean-status (including untracked files), `HEAD`-pin, ref,
+and non-empty three-dot diff-scope checks through Step 2's
+`scripts/PrepareGauntletReview.fsx` command rather than running duplicate
+manual Git prechecks. If the worktree is dirty, `HEAD` does not match the
+pinned candidate commit SHA, or any packet precondition fails, **fail fast and
+stop** so the dirty state or checkout mismatch is resolved explicitly—do not
+work around it with temporary worktrees or fallback inspection paths. Keep the
+checkout clean and unchanged for the entire review round so parallel reviewers
+read a consistent candidate tree.
 
 Record the fixed-point SHA, actual merge-base, and candidate SHA (plus the
-parent tip for a stacked layer). Review committed changes only, including every
-in-scope new file.
+parent tip for a stacked layer) from the prepared packet's `packet.json`.
+Review committed changes only, including every in-scope new file.
 
 Follow [`code-review`](../code-review/SKILL.md) for Spec discovery (commit issue
 references, user-supplied path, or matching file under `docs/`, `specs/`, or
@@ -145,13 +140,40 @@ then proceed to Step 4 for adjudication and fix rounds.
 
 ### Candidate packet and validation check
 
-Keep review artifacts in session storage outside the repository unless requested.
-Save the pinned commit SHAs (fixed-point, merge-base, candidate), a
-machine-generated diff (and resolution diff on fix rounds), status, commit list,
-source manifest, discovered Spec, supplied validation results/log paths, and
-prior-round adjudication notes. Do not copy base or candidate file trees into
-session storage; the clean pinned checkout already holds the candidate tree and
-Git preserves base blobs by commit identity.
+Generate the pinned Git packet for the initial round and every fix round in a
+fresh, caller-supplied directory outside the repository using
+[scripts/PrepareGauntletReview.fsx](../../../scripts/PrepareGauntletReview.fsx)
+(never reuse a prior round's output directory):
+
+```text
+dotnet fsi --warnaserror --warnon:3886 scripts/PrepareGauntletReview.fsx -- --fixed-point <ref> --candidate-sha <sha> --output-dir <external-dir> [--previous-reviewed-sha <sha>] [--stack-parent-sha <sha>]
+```
+
+`--candidate-sha` must be a full 40- or 64-character hexadecimal commit SHA.
+Optionally pass `--stack-parent-sha <sha>` for a stacked layer and
+`--previous-reviewed-sha <sha>` on fix rounds. The script validates clean
+working-tree status (including untracked files), the `HEAD` pin matching
+`<candidate-sha>`, resolvable refs, a non-empty three-dot scope, and an output
+path outside the repository; if it exits non-zero, **fail fast and stop**
+rather than assembling Git artifacts manually or working around the failure.
+
+On success, the script writes `packet.json`, `status.txt`, `commits.json`,
+`review.diff`, and `changed-files.json`, plus `resolution.diff` when
+`--previous-reviewed-sha` is supplied. Packet preparation performs no
+repository-file or Git-metadata writes and writes artifacts only under the
+supplied external directory. Before dispatching reviewers, verify that every
+expected artifact for the round exists in `<external-dir>` and is readable; if
+any is missing or unreadable, stop and treat the packet as incomplete.
+
+Keep Spec discovery, standards selection, validation interpretation, reviewer
+dispatch, and adjudication with the coordinator—the script produces only the
+pinned Git artifacts. Keep coordinator-owned review artifacts (discovered Spec
+copies, validation results/logs, prior-round adjudication notes, and the
+session ledger) in session storage outside the repository unless requested,
+alongside the external generated packet directory, and supply them by path
+(plus claimed fixes on fix rounds). Do not copy base or candidate file trees
+into session storage; the clean pinned checkout already holds the candidate
+tree and Git preserves base blobs by commit identity.
 
 **Isolate pull request feedback by axis.** On follow-up commits addressing human
 pull request feedback, save the pull request feedback / review-comment artifact
@@ -245,11 +267,15 @@ requests, skip fix rounds and go directly to the final record and summary below.
 For each follow-up round:
 
 1. Re-verify the clean pinned-checkout precondition for the new candidate SHA,
-   then capture the previous reviewed SHA, resolution diff, changed files,
-   claimed fixes, updated validation evidence, and adjudicated previous-round
-   findings per Step 2's packet and axis-isolation rules. Arrange any required
-   test or validation execution yourself and supply the results in the packet;
-   leaf reviewers remain read-only.
+   and prepare a fresh external packet directory via Step 2's
+   `scripts/PrepareGauntletReview.fsx` command with
+   `--previous-reviewed-sha <sha>` (and `--stack-parent-sha <sha>` when
+   stacked). Verify every expected artifact—including `resolution.diff`—exists
+   and is readable, then add the claimed fixes, updated validation evidence,
+   and adjudicated previous-round findings per Step 2's packet and
+   axis-isolation rules. Arrange any required test or validation execution
+   yourself and supply the results in the packet; leaf reviewers remain
+   read-only.
 2. Launch fresh parallel sessions for every axis with unresolved findings or
    changed scope: use Step 2's effective provider models, `high` reasoning
    effort, `default` context tier, and same-provider fallback rules in

@@ -1,5 +1,6 @@
 #r "nuget: Fake.Core.Process, 6.1.4"
 #load "RepositoryFileSelection.fsx"
+#load "GauntletReviewPacket.fsx"
 
 open System
 open System.ComponentModel
@@ -454,6 +455,175 @@ module BuildSelfTest =
 
     let runSelfTest root =
         let temporaryRoot = Path.GetFullPath(Path.GetTempPath())
+        let diffOrderFile = if OperatingSystem.IsWindows() then "NUL" else "/dev/null"
+
+        let expectedGitCommand arguments : GauntletReviewPacket.CommandSpec = {
+            Executable = "git"
+            Arguments =
+                [
+                    "--no-pager"
+                    "--no-optional-locks"
+                    "-c"
+                    "core.fsmonitor=false"
+                    "-c"
+                    $"diff.orderFile={diffOrderFile}"
+                    "-c"
+                    "diff.ignoreSubmodules=none"
+                    "-c"
+                    "diff.submodule=short"
+                    "-c"
+                    "diff.suppressBlankEmpty=false"
+                    "-c"
+                    "core.quotePath=true"
+                    "-c"
+                    "log.showSignature=false"
+                    "-c"
+                    "log.showNotes=false"
+                ]
+                @ arguments
+            WorkingDirectory = root
+            EnvironmentVariables = Map [ ("GIT_NO_LAZY_FETCH", "1"); ("GIT_OPTIONAL_LOCKS", "0") ]
+        }
+
+        assertEqual
+            "repository discovery runs Git from the script directory"
+            (expectedGitCommand [ "rev-parse"; "--show-toplevel" ])
+            (GauntletReviewPacket.commandFor root GauntletReviewPacket.FindRepositoryRoot)
+
+        assertEqual
+            "Git worktree metadata resolves to an absolute path"
+            (expectedGitCommand [ "rev-parse"; "--path-format=absolute"; "--git-dir" ])
+            (GauntletReviewPacket.commandFor root GauntletReviewPacket.FindGitDirectory)
+
+        assertEqual
+            "shared Git metadata resolves to an absolute path"
+            (expectedGitCommand [ "rev-parse"; "--path-format=absolute"; "--git-common-dir" ])
+            (GauntletReviewPacket.commandFor root GauntletReviewPacket.FindGitCommonDirectory)
+
+        assertEqual
+            "registered repository worktrees are listed as NUL-delimited records"
+            (expectedGitCommand [ "worktree"; "list"; "--porcelain"; "-z" ])
+            (GauntletReviewPacket.commandFor root GauntletReviewPacket.ListWorktrees)
+
+        assertEqual
+            "Git reference resolution uses structured, option-safe arguments"
+            (expectedGitCommand [
+                "rev-parse"
+                "--verify"
+                "--end-of-options"
+                "refs/heads/review branch^{commit}"
+            ])
+            (GauntletReviewPacket.commandFor root (GauntletReviewPacket.ResolveCommit "refs/heads/review branch"))
+
+        assertEqual
+            "Git status includes untracked files without optional metadata writes"
+            (expectedGitCommand [ "status"; "--porcelain=v1"; "--branch"; "--untracked-files=all" ])
+            (GauntletReviewPacket.commandFor root GauntletReviewPacket.StatusSnapshot)
+
+        assertEqual
+            "merge-base lookup uses pinned commit IDs"
+            (expectedGitCommand [ "merge-base"; "base-sha"; "candidate-sha" ])
+            (GauntletReviewPacket.commandFor root (GauntletReviewPacket.MergeBase("base-sha", "candidate-sha")))
+
+        assertEqual
+            "commit list is deterministic and limited to the merge-base scope"
+            (expectedGitCommand [
+                "log"
+                "--topo-order"
+                "--reverse"
+                "--no-notes"
+                "--encoding=UTF-8"
+                "--format=%H%x09%s"
+                "merge-base-sha..candidate-sha"
+            ])
+            (GauntletReviewPacket.commandFor root (GauntletReviewPacket.CommitList("merge-base-sha", "candidate-sha")))
+
+        assertEqual
+            "review diff uses an explicit three-dot range and disables external diff helpers"
+            (expectedGitCommand [
+                "diff"
+                "--no-ext-diff"
+                "--no-textconv"
+                "--no-color"
+                "--no-renames"
+                "--diff-algorithm=myers"
+                "--no-indent-heuristic"
+                "--inter-hunk-context=0"
+                "--unified=3"
+                "--src-prefix=a/"
+                "--dst-prefix=b/"
+                "--full-index"
+                "--binary"
+                "base-sha...candidate-sha"
+            ])
+            (GauntletReviewPacket.commandFor root (GauntletReviewPacket.ReviewDiff("base-sha", "candidate-sha")))
+
+        assertEqual
+            "changed-file manifest uses the same three-dot scope and NUL separators"
+            (expectedGitCommand [ "diff"; "--name-only"; "--no-renames"; "-z"; "base-sha...candidate-sha" ])
+            (GauntletReviewPacket.commandFor root (GauntletReviewPacket.ChangedFiles("base-sha", "candidate-sha")))
+
+        assertEqual
+            "fix resolution diff keeps each pinned revision as a separate argument"
+            (expectedGitCommand [
+                "diff"
+                "--no-ext-diff"
+                "--no-textconv"
+                "--no-color"
+                "--no-renames"
+                "--diff-algorithm=myers"
+                "--no-indent-heuristic"
+                "--inter-hunk-context=0"
+                "--unified=3"
+                "--src-prefix=a/"
+                "--dst-prefix=b/"
+                "--full-index"
+                "--binary"
+                "previous-reviewed-sha"
+                "candidate-sha"
+            ])
+            (GauntletReviewPacket.commandFor
+                root
+                (GauntletReviewPacket.ResolutionDiff("previous-reviewed-sha", "candidate-sha")))
+
+        assertEqual
+            "packet command requires a fixed point"
+            (Error "Option --fixed-point is required.")
+            (GauntletReviewPacket.parseArguments [])
+
+        assertEqual
+            "packet command requires an expected candidate SHA"
+            (Error "Option --candidate-sha is required.")
+            (GauntletReviewPacket.parseArguments [ "--fixed-point"; "main" ])
+
+        assertEqual
+            "packet command requires an external output directory"
+            (Error "Option --output-dir is required.")
+            (GauntletReviewPacket.parseArguments [ "--fixed-point"; "main"; "--candidate-sha"; "candidate-sha" ])
+
+        assertEqual
+            "packet command keeps option values with spaces intact"
+            (Ok(
+                GauntletReviewPacket.Prepare {
+                    FixedPoint = "origin/main"
+                    CandidateSha = "candidate-sha"
+                    OutputDirectory = "C:\\review packets\\initial"
+                    PreviousReviewedSha = Some "previous-reviewed-sha"
+                    StackParentSha = Some "stack-parent-sha"
+                }
+            ))
+            (GauntletReviewPacket.parseArguments [
+                "--fixed-point"
+                "origin/main"
+                "--candidate-sha"
+                "candidate-sha"
+                "--output-dir"
+                "C:\\review packets\\initial"
+                "--previous-reviewed-sha"
+                "previous-reviewed-sha"
+                "--stack-parent-sha"
+                "stack-parent-sha"
+            ])
 
         assertEqual
             "temporary paths inside the repository are rejected"
