@@ -17,13 +17,13 @@ behaviour:
   worked examples, or known-good literals—not from re-running the production
   formula, echoing assigned inputs, or relying on coordinated round-trip
   mistakes. See
-  [Explain non-obvious oracles, loops, tolerances, and fixtures](testing.md#explain-non-obvious-oracles-loops-tolerances-and-fixtures).
+  [Making non-obvious test choices understandable](testing.md#making-non-obvious-test-choices-understandable).
 - **Logical coverage over line coverage:** Passing a line or branch threshold
   does not guarantee correctness. Check equivalence classes, boundary values
   (empty, single, many, min/max, first/last), and error paths. Identify the
   specific missing behavioural guarantee rather than asking for "more tests."
 - **Preserved contracts:** See
-  [Account for removed or weakened assertions](testing.md#account-for-removed-or-weakened-assertions),
+  [Removing or weakening assertions](testing.md#removing-or-weakening-assertions),
   and verify that fail-fast guards assert exact exception messages (not merely
   that _some_ exception was thrown).
 - **Coverage escape routes:**
@@ -35,37 +35,33 @@ behaviour:
     `vite-env`) needs direct test coverage even when the aggregate coverage
     ratchet still passes.
 
-## Trace producer, guarantee, and consumer boundaries
+## Keep boundary contracts aligned
 
-Type changes, relocated guards, mirrored state, and shared transforms can look
-locally sound while breaking a downstream invariant or masking a missing
-upstream constraint. Whenever a diff does any of the following, trace the
-contract across its boundary:
+Changes that alter a boundary contract can look locally sound while quietly
+breaking a downstream assumption or hiding a missing upstream constraint. Watch
+for this whenever code:
 
-- Narrows or widens a type (including optionality, query projections, or
-  visibility of invariants).
+- Narrows or widens a type (including optionality, query projections, or which
+  invariants are exposed).
 - Adds, removes, or moves a runtime guard.
 - Introduces or modifies mirrored or cached state.
-- Introduces or reuses a transform or normalization across consumers that rely
-  on distinct invariants (for example, reusing a clamped value both for visual
-  scaling and for depth ordering).
+- Reuses a transform or normalization across consumers with different
+  expectations (for example, reusing a clamped value both for visual scaling and
+  for depth ordering).
 
-For each triggered boundary, explicitly name:
-
-1. **Producer:** where the value, query result, or state originates.
-2. **Guarantee:** what invariant the producer actually enforces—through types,
-   query constraints, or runtime validation.
-3. **Relevant consumers:** each downstream caller or branch that reads the
-   value, and the invariant it relies on.
-4. **Concrete counterexample:** if a consumer relies on a stronger invariant
-   than the producer guarantees, or if a downstream guard repeats or weakens an
-   upstream guarantee, state a concrete input or state that breaks the consumer
-   or demonstrates why the guard is unnecessary or misplaced.
-
-Prefer strengthening the upstream producer or query boundary (see
+At each such boundary, what the **producer** (the source of a value, query
+result, or state) actually **guarantees** through types, query constraints, or
+runtime validation should match what every downstream **consumer** relies on.
+Prefer enforcing required invariants at the upstream producer or query boundary
+(see
 [Constrain required traits at the Koota query boundary](typescript-production.md#constrain-required-traits-at-the-koota-query-boundary)
-for a TypeScript example) over adding defensive downstream guards that hide
-contract drift.
+for a TypeScript example) rather than adding defensive downstream guards that
+repeat an existing guarantee or mask contract drift.
+
+When a consumer depends on a stronger invariant than the producer enforces—or
+when a downstream guard duplicates or weakens an upstream check—the mismatch is
+a bug or design flaw; a concrete input or state that triggers the mismatch makes
+the gap clear to address.
 
 ## High-leverage cross-cutting pitfalls
 

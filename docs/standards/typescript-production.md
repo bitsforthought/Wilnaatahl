@@ -33,7 +33,7 @@ When a system requires specific traits on every entity it visits, constrain
 those traits in the Koota query and project them with `select` rather than
 reading them back through optional `entity.get(...)` calls and guarding against
 `undefined` downstream (see
-[Trace producer, guarantee, and consumer boundaries](correctness-and-tests.md#trace-producer-guarantee-and-consumer-boundaries)).
+[Keep boundary contracts aligned](correctness-and-tests.md#keep-boundary-contracts-aligned)).
 
 ```ts
 // ✅ Prefer: required traits are guaranteed by the query and projected with non-optional types.
