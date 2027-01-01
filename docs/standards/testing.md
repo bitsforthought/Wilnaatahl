@@ -40,18 +40,23 @@ note that the requirement itself was intentionally retired.
 
 ### Making non-obvious test choices understandable
 
-Independent oracles, sampling loops, numeric tolerances, concrete literals, and
-representative fixtures are all good testing tools. When a choice is not obvious
-at a glance, help future readers understand why it is sound through clear names,
-assertion messages, test structure, or a brief comment:
+When a test's expected values, tolerances, sampling bounds, or fixtures are not
+obvious at a glance, help future readers understand why the choice is sound
+through clear names, assertion messages, test structure, or a brief comment:
 
-- **Oracles and tolerances:** make clear what property or formula is being
-  verified and why the chosen tolerance is appropriate.
-- **Sampling loops and bounds:** make clear what domain the loop covers and why
-  the step count or sample points are enough to test the invariant.
-- **Fixtures and inputs:** make clear what real scenario or edge case a
-  representative fixture models when its name or surrounding setup does not
-  already say so.
+- **Expected values and tolerances:** make clear what property or worked
+  calculation an expected value comes from and why a numeric tolerance is
+  appropriate—for example, noting that a `0.01` tolerance allows for
+  floating-point rounding across a coordinate projection rather than hiding
+  layout drift.
+- **Sampling loops and bounds:** make clear what domain a loop sweeps and why
+  its step count or sample points are enough to test the invariant—for example,
+  explaining why sampling every half-degree around a full rotation catches a
+  sign-flip discontinuity without testing every float.
+- **Fixtures and inputs:** make clear what real scenario or edge case a fixture
+  models when its name or surrounding setup does not already say so—for example,
+  noting that a three-generation fixture with a remarriage exercises a specific
+  edge-crossing case rather than being an arbitrary graph.
 
 Skip extra commentary when the intent is already clear—standard boundary values
 (such as empty, single, or zero inputs) and concrete expected values whose
