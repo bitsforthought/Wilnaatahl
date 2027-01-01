@@ -35,7 +35,7 @@ brief and review packet supplied by the coordinator.
   - Boundary diffs (type narrowing/widening, runtime guards, mirrored state, or
     shared transforms/normalizations): name the producer, guarantee, and
     relevant consumers per
-    [Trace producer, guarantee, and consumer boundaries](../../../../docs/standards/correctness-and-tests.md#trace-producer-guarantee-and-consumer-boundaries).
+    [Keep boundary contracts aligned](../../../../docs/standards/correctness-and-tests.md#keep-boundary-contracts-aligned).
   - Test diffs (removed/weakened assertions or non-obvious oracles, loops,
     tolerances, fixtures, or inputs): record the surviving/retired guarantee
     accounting or understandable basis per
