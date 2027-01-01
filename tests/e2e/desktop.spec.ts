@@ -5,6 +5,7 @@ import {
   readMinimalLabelScene,
   readObserver,
   waitForFrameAfter,
+  waitForNewObserverSession,
   waitForStableObserver,
   type LabelObservation,
   type LabelRect,
@@ -433,7 +434,7 @@ test("initial import renders every visible node label before interaction", async
     text.selectNodeContents(label);
     return Array.from(text.getClientRects()).filter((rect) => rect.width > 0).length;
   });
-  expect(benLabelLineCount, "Ben's label preserves its rendered wrapping").toBe(4);
+  expect(benLabelLineCount, "Ben's label fits on its two explicit lines").toBe(2);
 
   const scene = await waitForMeasuredLabels(
     page,
@@ -455,6 +456,43 @@ test("initial import renders every visible node label before interaction", async
   const afterDismiss = await waitForStableObserver(page, { requireProjectedBounds: true });
   expect(afterDismiss.camera).toEqual(snapshot.camera);
   expect(afterDismiss.nodes).toEqual(snapshot.nodes);
+});
+
+test("an unbroken node label wraps within its measured bounds", async ({ page }) => {
+  const longName = "Wide".repeat(20);
+  await page.goto("/");
+  const { session } = await waitForStableObserver(page);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "long-label.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        people: [{ id: 101, name: longName, wilp: 0, birthOrder: 0, gender: "F" }],
+        couples: [],
+        huwilp: [{ id: 0, name: "North House", pdeek: "Ganeda" }],
+        names: [],
+        namesHeld: [],
+      })
+    ),
+  });
+  await waitForNewObserverSession(page, session);
+
+  const label = page.locator(".node-label").filter({ hasText: longName });
+  await expect(label).toBeVisible();
+  const { lines, labelWidthInEm, widestLine } = await label.evaluate((element) => {
+    const labelBounds = element.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    const lines = Array.from(text.getClientRects()).filter((rect) => rect.width > 0);
+    return {
+      lines: lines.length,
+      labelWidthInEm: element.clientWidth / parseFloat(getComputedStyle(element).fontSize),
+      widestLine: Math.max(...lines.map(({ width }) => width)) / labelBounds.width,
+    };
+  });
+  expect(labelWidthInEm).toBeCloseTo(20, 1);
+  expect(lines).toBeGreaterThan(1);
+  expect(widestLine).toBeLessThanOrEqual(1);
 });
 
 test("orbited labels remain below their nodes", async ({ page }) => {

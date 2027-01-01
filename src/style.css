@@ -35,11 +35,14 @@ body {
   top: 0;
   left: 0;
   /* Keep the measured occlusion box independent of the canvas width. */
-  width: min-content;
+  width: max-content;
+  max-width: 20em;
   pointer-events: none;
   color: white;
+  font-size: 90%;
   text-align: center;
   white-space: pre-line;
+  overflow-wrap: anywhere;
   transform-origin: top center;
   visibility: hidden;
   user-select: none;

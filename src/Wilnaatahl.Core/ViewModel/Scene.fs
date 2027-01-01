@@ -23,10 +23,10 @@ type RenderedFamily<'T when 'T :> IFamilyMemberInfo> =
 module SceneConstants =
 
     /// Default horizontal spacing between nodes in the family tree layout, measured in world units.
-    let defaultXSpacing = 1.95<w>
+    let defaultXSpacing = 2.535<w>
 
     /// Default vertical spacing between nodes in the family tree layout, measured in world units.
-    let defaultYSpacing = 2.0<w>
+    let defaultYSpacing = 2.4<w>
 
     /// Default depth spacing between nodes in the family tree layout, measured in world units.
     let defaultZSpacing = 0.0<w>
