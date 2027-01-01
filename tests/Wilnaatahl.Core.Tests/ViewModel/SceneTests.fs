@@ -104,17 +104,17 @@ let ``layoutGraph assigns correct positions`` () =
         |> List.sortBy (fun (p, _) -> p.AsInt)
 
     let expected = [
-        PersonId 0, { X = -0.975<w>; Y = 0.0<w>; Z = 0.0<w> }
-        PersonId 1, { X = 0.975<w>; Y = 0.0<w>; Z = 0.0<w> }
-        PersonId 2, { X = -3.9<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 3, { X = -1.95<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 4, { X = 0.0<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 5, { X = 4.3875<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 6, { X = 1.95<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 7, { X = 6.825<w>; Y = -2.0<w>; Z = 0.0<w> }
-        PersonId 8, { X = 3.9<w>; Y = -4.0<w>; Z = 0.0<w> }
-        PersonId 9, { X = 1.95<w>; Y = -4.0<w>; Z = 0.0<w> }
-        PersonId 10, { X = 5.85<w>; Y = -4.0<w>; Z = 0.0<w> }
+        PersonId 0, { X = -1.2675<w>; Y = 0.0<w>; Z = 0.0<w> }
+        PersonId 1, { X = 1.2675<w>; Y = 0.0<w>; Z = 0.0<w> }
+        PersonId 2, { X = -5.07<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 3, { X = -2.535<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 4, { X = 0.0<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 5, { X = 5.70375<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 6, { X = 2.535<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 7, { X = 8.8725<w>; Y = -2.4<w>; Z = 0.0<w> }
+        PersonId 8, { X = 5.07<w>; Y = -4.8<w>; Z = 0.0<w> }
+        PersonId 9, { X = 2.535<w>; Y = -4.8<w>; Z = 0.0<w> }
+        PersonId 10, { X = 7.605<w>; Y = -4.8<w>; Z = 0.0<w> }
     ]
 
     let areCoordinatesNearEqual a e = abs (a - e) <= LayoutBox.nearZero
