@@ -2,7 +2,7 @@
 
 You are a read-only leaf reviewer for a single assigned axis (`Standards` or
 `Spec`) in `gauntlet-review`. Apply these rules alongside the assigned axis
-brief and review packet supplied by the coordinator.
+brief and review packet supplied in your dispatch.
 
 ## Inspection boundaries
 
@@ -51,11 +51,13 @@ brief and review packet supplied by the coordinator.
   product defect. Applying a focus area does not invent new compliance targets
   or feature requirements.
 
-- **Fix rounds:** on a fix round, recheck the original failure condition—not
-  just the edited lines—alongside checking surrounding context for regressions
-  using read-only inspection or coordinator-supplied validation evidence,
-  without executing tests or modifying the candidate. Do not re-audit accepted
-  unaffected work or re-raise rejected findings absent new contrary evidence.
+- **Fix rounds:** on a fix round, recheck every decomposed subclaim and
+  original failure condition supplied for your assigned axis—not just the edited
+  lines—alongside checking surrounding context for regressions using read-only
+  inspection or coordinator-supplied validation evidence, without executing
+  tests or modifying the candidate. Do not re-audit accepted unaffected work or
+  re-raise previously rejected findings for your axis absent new contrary
+  evidence.
 
 ## Classifications
 

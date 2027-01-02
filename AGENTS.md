@@ -18,8 +18,9 @@ These rules apply to every session:
 - Avoid the word **"band"** in code, comments, and specs (prefer **"group"** or
   a more specific domain term).
 - Never invent Gitxsan words, Names, Wilp, or Pdeeḵ for filler or test data.
-- Use Canadian English in authored English text: `prioritize`, `colour`,
-  `behaviour`, `math` (not `prioritise`, `color`, `behavior`, `maths`). Sim
+- Use Canadian English in authored English text and avoid British-isms:
+  `prioritize`, `analyze`, `artifact`, `colour`, `behaviour`, `math` (not
+  `prioritise`, `analyse`, `artefact`, `color`, `behavior`, `maths`). Sim
   Algyax/Gitxsanimx text and established identifiers are exempt.
 - Prefer culturally neutral technical terms ("browser APIs", "DOM references",
   "Three.js rendering") instead of "native". Identifiers like `nativeOnly` in
