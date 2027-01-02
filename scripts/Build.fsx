@@ -64,6 +64,9 @@ module Build =
     let runFableBridgeSelfTest () =
         fableBridgeSelfTestCommand repoRoot |> runCommand
 
+    let runGauntletReviewSelfTest () =
+        gauntletReviewSelfTestCommand repoRoot |> runCommand
+
     let runFableCompileTests () =
         fableCompileTestsCommand repoRoot |> runOrFail
 
@@ -111,6 +114,7 @@ module Build =
     Target.create "BuildSelfTest" (fun _ -> runSelfTests repoRoot)
     Target.create "ValidateAgentsSelfTest" (fun _ -> runAgentValidationSelfTest ())
     Target.create "FableBridgeSelfTest" (fun _ -> runFableBridgeSelfTest ())
+    Target.create "GauntletReviewSelfTest" (fun _ -> runGauntletReviewSelfTest ())
     Target.create "CheckCoverageSelfTest" (fun _ -> runCoverageCheckSelfTest ())
     Target.create "SelfTest" (fun _ -> printfn "Infrastructure self-tests completed.")
 
@@ -164,6 +168,7 @@ module Build =
     "BuildSelfTest" <== sourceWriters
     "ValidateAgentsSelfTest" <== sourceWriters
     "FableBridgeSelfTest" <== sourceWriters
+    "GauntletReviewSelfTest" <== sourceWriters
     "CheckCoverageSelfTest" <== sourceWriters
 
     "SelfTest"
@@ -171,6 +176,7 @@ module Build =
         "BuildSelfTest"
         "ValidateAgentsSelfTest"
         "FableBridgeSelfTest"
+        "GauntletReviewSelfTest"
         "CheckCoverageSelfTest"
     ]
 

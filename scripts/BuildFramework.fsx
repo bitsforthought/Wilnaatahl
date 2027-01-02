@@ -310,6 +310,9 @@ module BuildCommands =
     let fableBridgeSelfTestCommand root =
         fsiCommand root [ "scripts/GenerateFableLibraryBridge.fsx"; "--self-test" ]
 
+    let gauntletReviewSelfTestCommand root =
+        fsiCommand root [ "scripts/PrepareGauntletReview.fsx"; "--self-test" ]
+
     let fableBridgeCommand root =
         fsiCommand root [ "scripts/GenerateFableLibraryBridge.fsx" ]
 
@@ -761,6 +764,17 @@ module BuildSelfTest =
                 "--self-test"
             ])
             (fableBridgeSelfTestCommand root)
+
+        assertEqual
+            "Gauntlet review self-test is a separate command"
+            (dotnetCommand root [
+                "fsi"
+                "--warnaserror"
+                "--warnon:3886"
+                "scripts/PrepareGauntletReview.fsx"
+                "--self-test"
+            ])
+            (gauntletReviewSelfTestCommand root)
 
         assertEqual
             "ECS output keeps no-cache option"

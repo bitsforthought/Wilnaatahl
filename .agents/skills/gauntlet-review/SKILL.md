@@ -42,39 +42,18 @@ committing, amending, or publishing.
 
 ## 1. Pin the inputs and discover the Spec
 
-Use the fixed point the user supplied (commit, branch, tag, or merge-base), or
-the lifecycle's recorded review base, and pin the target candidate commit SHA
-(the specified candidate commit, or `HEAD` when reviewing the current branch
-tip). If no fixed point is available, ask for it. Confirm the fixed point
-resolves, the diff is non-empty, the worktree is clean, and `HEAD` matches the
-pinned candidate commit SHA before dispatching any round:
+Pin the fixed point (from the user or the lifecycle's recorded review base), the
+candidate commit SHA (supplied or `git rev-parse HEAD`), and the stack parent
+SHA when stacked. Ask if no fixed point is available. Review committed changes
+only, keep the checkout clean and unchanged for the entire round so parallel
+reviewers read a consistent tree, and record the resolved SHAs from
+`packet.json` once Step 2 prepares the packet.
 
-```text
-git rev-parse <fixed-point>
-git rev-parse HEAD
-git status --porcelain --untracked-files=all
-git diff <fixed-point>...HEAD
-git log <fixed-point>..HEAD --oneline
-```
-
-If `git status --porcelain --untracked-files=all` is non-empty or `HEAD` does
-not match the pinned candidate commit SHA, **fail fast and stop** so the dirty
-state or checkout mismatch is resolved explicitly—do not work around it with
-temporary worktrees or fallback inspection paths. Keep the checkout clean and
-unchanged for the entire review round so parallel reviewers read a consistent
-candidate tree.
-
-Record the fixed-point SHA, actual merge-base, and candidate SHA (plus the
-parent tip for a stacked layer). Review committed changes only, including every
-in-scope new file.
-
-Follow [`code-review`](../code-review/SKILL.md) for Spec discovery (commit issue
-references, user-supplied path, or matching file under `docs/`, `specs/`, or
-`.scratch/`). If none is found, ask where the Spec is; if the user confirms none
-exists, record **no spec available** and skip the `Spec` axis. Do not require
-Plan mode or invent a chat-requirements contract. An inaccessible referenced
-Spec is missing evidence, not `no spec available`, and a skipped `Spec` axis is
-not evidence of Spec compliance.
+Discover the Spec via [`code-review`](../code-review/SKILL.md). If the user
+confirms no Spec exists, record **no spec available** and skip the `Spec` axis.
+Do not require Plan mode or invent a chat-requirements contract. An inaccessible
+referenced Spec is missing evidence, not `no spec available`, and a skipped
+`Spec` axis is not evidence of Spec compliance.
 
 ## 2. Select models and prepare the packet
 
@@ -145,38 +124,38 @@ then proceed to Step 4 for adjudication and fix rounds.
 
 ### Candidate packet and validation check
 
-Keep review artifacts in session storage outside the repository unless requested.
-Save the pinned commit SHAs (fixed-point, merge-base, candidate), a
-machine-generated diff (and resolution diff on fix rounds), status, commit list,
-source manifest, discovered Spec, supplied validation results/log paths, and
-prior-round adjudication notes. Do not copy base or candidate file trees into
-session storage; the clean pinned checkout already holds the candidate tree and
-Git preserves base blobs by commit identity.
+Prepare the pinned Git packet in a fresh external directory for each round
+(never reuse a prior round's directory) using
+[scripts/PrepareGauntletReview.fsx](../../../scripts/PrepareGauntletReview.fsx):
 
-**Isolate pull request feedback by axis.** On follow-up commits addressing human
-pull request feedback, save the pull request feedback / review-comment artifact
-for `Spec` reviewers and coordinator adjudication only. Omit pull request
-feedback from `Standards` packets and prompts so `Standards` remains an
-independent audit against repository standards.
+```text
+dotnet fsi --warnaserror --warnon:3886 scripts/PrepareGauntletReview.fsx -- --fixed-point <ref> --candidate-sha <sha> --output-dir <external-dir> [--previous-reviewed-sha <sha>] [--stack-parent-sha <sha>]
+```
 
-Pass file paths and a concise scope rather than pasted transcripts.
+On non-zero exit, **stop**—do not assemble Git artifacts manually or work around
+the failure.
 
-**Select minimum applicable guides from the actual diff.** Consult
-[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) to determine which language
-and focus-area guides apply to the changed files, and pass their exact paths in
-the `Standards` dispatch packet. Always include
-`docs/standards/documentation.md` whenever `.md` files appear in the diff.
-Reviewers may still identify and apply additional guides when the diff warrants
-them.
+Store coordinator-owned artifacts (Spec, validation results/logs, prior-round
+adjudication notes, session ledger, and follow-up pull request feedback) in
+external session storage alongside the packet directory unless requested. Pass
+file paths and a concise scope rather than pasted transcripts, and do not copy
+base or candidate file trees—the clean checkout holds the candidate tree and Git
+preserves base blobs by commit identity.
 
-Verify that supplied validation evidence matches the pinned candidate (including
-formatting and generated output), not an older `HEAD`. Follow
-[`validate-change`](../validate-change/SKILL.md#scope-and-reuse) when deciding
-whether earlier validation runs are still valid: for Fable code changes, `.NET`
-tests alone miss invalid emitted TypeScript, and TypeScript tests alone do not
-exercise the `.NET` implementation. Request additional validation runs only when
-the existing checks leave a specific risk uncovered. Treat missing or unreadable
-validation evidence as **incomplete**, not clean.
+- **Isolate pull request feedback by axis.** On follow-up commits addressing
+  human pull request feedback, supply the feedback artifact to `Spec` reviewers
+  and coordinator adjudication only; omit it from `Standards` packets and
+  prompts so `Standards` remains an independent audit.
+- **Select minimum applicable guides.** Consult
+  [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) against the actual diff
+  and pass exact guide paths to `Standards`—always including
+  `docs/standards/documentation.md` when `.md` files change. Reviewers may still
+  apply additional guides when the diff warrants them.
+- **Check validation evidence.** Verify that supplied validation evidence
+  matches the pinned candidate (including formatting and generated output),
+  following [`validate-change`](../validate-change/SKILL.md) for reuse. Request
+  additional runs only when existing checks leave a specific risk uncovered;
+  treat missing or unreadable evidence as **incomplete**, not clean.
 
 ## 3. Dispatch flat parallel reviewers
 
@@ -237,30 +216,24 @@ user before making that change.
 
 ## 5. Run fix rounds and finish
 
-For implementation work, return accepted fixes to the responsible edit owner;
-the lifecycle requires matching validation and squashing unpublished work into
-a revised commit to be pushed before the next review round. For review-only
-requests, skip fix rounds and go directly to the final record and summary below.
+For implementation work, return accepted fixes to the edit owner; the lifecycle
+requires matching validation and squashing unpublished work into a revised
+commit before the next round. For review-only requests, skip fix rounds and go
+to the final record and summary below.
 
 For each follow-up round:
 
-1. Re-verify the clean pinned-checkout precondition for the new candidate SHA,
-   then capture the previous reviewed SHA, resolution diff, changed files,
-   claimed fixes, updated validation evidence, and adjudicated previous-round
-   findings per Step 2's packet and axis-isolation rules. Arrange any required
-   test or validation execution yourself and supply the results in the packet;
+1. Rerun Step 2's `scripts/PrepareGauntletReview.fsx` command into a fresh
+   external directory with `--previous-reviewed-sha <sha>` (and
+   `--stack-parent-sha <sha>` when stacked). Attach claimed fixes, updated
+   validation evidence, and adjudicated prior findings while preserving Step 2's
+   pull request feedback isolation. Run any needed tests or validation yourself;
    leaf reviewers remain read-only.
-2. Launch fresh parallel sessions for every axis with unresolved findings or
-   changed scope: use Step 2's effective provider models, `high` reasoning
-   effort, `default` context tier, and same-provider fallback rules in
-   multi-provider harnesses, or invoke unmodified
-   [`code-review`](../code-review/SKILL.md) in single-provider harnesses.
-3. Dispatch the axis-specific fix-round inputs (preserving pull request feedback
-   isolation), fix-round packet, assigned axis brief, and
-   [leaf-reviewer brief](references/leaf-reviewer.md) on the applicable route so
-   each reviewer applies the brief's fix-round scope; on the single-provider
-   route, direct `code-review` to forward them into each leaf reviewer sub-agent
-   it dispatches.
+2. Dispatch fresh parallel sessions for every axis with unresolved findings or
+   changed scope using Step 2's model policy and Step 3's dispatch rules—or
+   unmodified [`code-review`](../code-review/SKILL.md) on the single-provider
+   route, forwarding the fix-round packet, axis-specific inputs, and briefs into
+   each leaf reviewer.
 
 Allow **at most five rounds total**:
 
